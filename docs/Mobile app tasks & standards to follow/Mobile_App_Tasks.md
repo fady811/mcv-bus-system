@@ -1,0 +1,729 @@
+# Mobile App — Implementation Tasks
+## MCV Smart Bus System (Flutter)
+
+**Base URL:** `http://localhost:5297/api/v1`
+**Real-time:** SignalR at `ws://localhost:5297/hubs/tracking`
+**Users:** Employee (passenger) · Driver
+
+---
+
+## Phase 0 — Project Setup
+
+- [ ] Create Flutter project `mcvbus_mobile`
+- [ ] Add dependencies: `dio`, `flutter_secure_storage`, `signalr_netcoreapp3_flutter`, `flutter_map`, `latlong2`, `geolocator`, `sqflite`, `provider` or `riverpod`, `go_router`, `firebase_messaging`, `flutter_local_notifications`
+- [ ] Set up folder structure: `lib/api/`, `lib/screens/`, `lib/widgets/`, `lib/models/`, `lib/services/`, `lib/store/`
+- [ ] Create `ApiClient` (Dio) with base URL and timeout
+- [ ] Add request interceptor — attach `Authorization: Bearer <token>`
+- [ ] Add response interceptor — on 401 → silent refresh → retry → on fail → logout
+- [ ] Store access token in memory, refresh token in `flutter_secure_storage`
+- [ ] Create app boot logic: read refresh token → call `/auth/refresh` → navigate to home or login
+- [ ] Configure Firebase (add `google-services.json` / `GoogleService-Info.plist`)
+- [ ] Set up `go_router` with all routes declared
+
+---
+
+## Phase 1 — Auth
+
+### API Calls
+
+- [ ] `POST /auth/login` — login with employee number + password + fcmToken
+  - **Request:** `{ employeeNumber: string ✱, password: string ✱, fcmToken?: string, deviceInfo?: string }`
+  - **Response 200:** `{ accessToken, refreshToken, expiresIn: 300, user: { userId, fullName, employeeNumber, role, permissions[], defaultStopId, canSelectOwnRoute } }`
+  - **Use:** Store `accessToken` in memory, `refreshToken` in `flutter_secure_storage`. Route to Employee or Driver home based on `user.role`. Save full `user` object to auth store. Pass Firebase token as `fcmToken` and device model string as `deviceInfo`.
+  - **Errors:**
+    - `403 FORBIDDEN` → "Invalid employee number or password" (inline under fields). If user exists but `IsActive = false`: "Your account has been deactivated. Contact your administrator."
+    - `422 VALIDATION_ERROR` → Show field-level errors from `errors` object (e.g. "Employee number is required")
+    - `429 RATE_LIMITED` → "Too many attempts. Try again in X minutes." Parse `Retry-After` header for countdown.
+  - **Side effects:** Navigate → role-based home · Start SignalR connection if Employee
+
+- [ ] `POST /auth/refresh` — silent token rotation (single-use)
+  - **Request:** `{ refreshToken: string ✱ }` — send the stored refresh token
+  - **Response 200:** `{ accessToken, refreshToken, expiresIn: 300, user: { userId, fullName, employeeNumber, role, permissions[], defaultStopId, canSelectOwnRoute } }`
+  - **Use:** Replace both tokens in storage. Update `user` in auth store. This is called by the Dio interceptor on 401 responses — NOT by user action.
+  - **Errors:**
+    - `401 UNAUTHORIZED` → Refresh token expired or revoked. Clear all storage → navigate to login screen.
+  - **Side effects:** Retry the original failed request with new access token. If refresh itself fails → full logout.
+
+- [ ] `POST /auth/logout` — revoke refresh token + clear FCM token
+  - **Request:** `{ refreshToken: string ✱ }` — send the stored refresh token
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response:** `204 No Content`
+  - **Use:** Server revokes the refresh token. The access token remains valid for up to 5 minutes but is discarded locally.
+  - **Errors:**
+    - `401 UNAUTHORIZED` → Token already expired. Proceed with local cleanup anyway.
+  - **Side effects:** Clear `accessToken` from memory · Clear `refreshToken` from secure storage · Clear user from auth store · Disconnect SignalR · Navigate → login screen
+
+- [ ] `GET /auth/me` — load current user profile on boot
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response 200:** `{ userId, fullName, employeeNumber, role, permissions[], defaultStopId, canSelectOwnRoute }`
+  - **Use:** Refresh the local user object in auth store. Called on app boot after successful token refresh to ensure user data is current.
+  - **Errors:**
+    - `401 UNAUTHORIZED` → Token invalid. Trigger refresh flow.
+  - **Side effects:** Update auth store with fresh user data
+
+### Screens
+
+- [ ] **Splash screen** — MCV logo + amber pulse animation → auto-navigate after 1.5 s
+- [ ] **Login screen** — employee number + password fields, amber "Sign In" button
+- [ ] Handle `INVALID_CREDENTIALS` → inline error under password field
+- [ ] Handle `ACCOUNT_DEACTIVATED` → banner error at top of form
+- [ ] Handle 429 rate limit → "Too many attempts, try again in N minutes"
+- [ ] Store user role on login → route to Employee home or Driver home
+
+---
+
+## Phase 2 — Employee: Track My Bus (Home Screen)
+
+**Most important screen in the app.**
+
+### API Calls
+
+- [ ] `GET /trips/active` — get the trip currently serving the employee's route
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response 200:** `{ tripId, busPlate, driverName, status, scheduledStart }` or `null` if no active trip
+  - **Use:** If a trip is returned, display the live tracking view. If `null`, show "No active trip for your route" empty state. Use `tripId` to subscribe to SignalR and to poll for location.
+  - **Errors:**
+    - `401` → refresh token flow
+  - **Side effects:** On success with trip → subscribe to SignalR group `trip-{tripId}` · Start polling fallback
+
+- [ ] `GET /trips/{id}/location/latest` — current bus position (polling fallback)
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response 200:** `{ locationId, clientPointId, latitude, longitude, speed, heading, accuracyMeters, batteryLevel, recordedAt }` or `null` if no points yet
+  - **Use:** Move bus marker to `(latitude, longitude)`. Show speed value. Use `recordedAt` to calculate "last updated X seconds ago". Use as fallback when SignalR reconnects to fill the gap.
+  - **Errors:**
+    - `404` → trip not found or ended
+  - **Side effects:** Update bus marker position on map · Update "last seen" timestamp
+
+- [ ] `GET /trips/{id}/eta?stopId={stopId}` — ETA to my stop *(⚠ backend Phase 7 — not yet available)*
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Query:** `stopId` = the employee's `defaultStopId` from auth store
+  - **Response 200:** `{ etaMinutes, confidence, basedOnSamples, source }` where `source` is `"historical"` or `"routing"`
+  - **Use:** Display `etaMinutes` as the large ETA number. Show confidence indicator: green dot if `source == "historical"` (learned), yellow dot if `source == "routing"` (estimated from OSRM).
+  - **Errors:**
+    - `404` → trip or stop not found
+  - **Side effects:** Update ETA display · Update confidence indicator colour
+
+### SignalR
+
+- [ ] Connect to `/hubs/tracking` with `?access_token=` query param
+- [ ] Call `SubscribeToTrip(tripId)` on connection
+- [ ] Handle `LocationUpdated` → move bus marker smoothly on map
+  - **Payload:** `{ tripId, latitude, longitude, speed, heading, recordedAt }`
+  - **Action:** Animate marker from current position to new `(latitude, longitude)`. Update speed display.
+- [ ] Handle `EtaUpdated` → refresh ETA display
+  - **Payload:** `{ tripId, stopId, etaMinutes, confidence, source }`
+  - **Action:** If `stopId` matches my stop, update the ETA number and confidence dot colour.
+- [ ] Handle `StopArrived` → update stop progress dots
+  - **Payload:** `{ tripId, stopId, arrivedAt, delayMinutes }`
+  - **Action:** Mark the stop as "arrived" (amber dot). Advance the "bus is X stops away" counter.
+- [ ] Handle `TripEnded` → show "Trip completed" state
+  - **Payload:** `{ tripId, actualEnd }`
+  - **Action:** Show "Trip completed" banner. Remove bus marker. Offer rating prompt if employee.
+- [ ] Handle `TripStarted` → show bus marker, clear "no active trip" state
+  - **Payload:** `{ tripId, driverName, busPlate, routeName }`
+  - **Action:** Transition from "No active trip" empty state to live tracking view. Place bus marker.
+- [ ] Handle `TripStale` → show "Bus signal lost" warning
+  - **Payload:** `{ tripId, lastSeenAt }`
+  - **Action:** Show amber warning banner: "Bus signal lost. Last seen X minutes ago."
+- [ ] Handle `TripAutoClosed` → show "Trip ended automatically"
+  - **Payload:** `{ tripId, closedAt }`
+  - **Action:** Show "Trip ended automatically" banner. Remove bus marker.
+- [ ] On reconnect → call `GET /trips/{id}/location/latest` to fill the gap
+
+### Screen
+
+- [ ] Full-screen dark map (MapLibre / flutter_map with OSM dark tiles)
+- [ ] Amber pulsing marker on bus position
+- [ ] Blue marker on my stop
+- [ ] Blue route polyline
+- [ ] Draggable bottom glass sheet showing:
+  - Bus plate + driver name (from `GET /trips/active` response)
+  - ETA in minutes (large number, JetBrains Mono)
+  - Confidence indicator (green dot = historical, yellow = estimated)
+  - "Bus is X stops away" text
+  - Stop progress dots (passed = amber, current = blue, remaining = grey)
+- [ ] Top bar: route name + status chip
+- [ ] Handle no active trip → "No active trip for your route" empty state
+
+---
+
+## Phase 3 — Employee: Notifications
+
+### API Calls
+
+- [ ] `GET /notifications?isRead=false&page=1&pageSize=25` — notification list
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Query:** `isRead?: bool`, `type?: string` (one of `Arrival`, `Delay`, `Incident`, `Approval`, `Reminder`, `Broadcast`), `page: int`, `pageSize: int`
+  - **Response 200:** `{ items: [{ notificationId, notificationType, title, body, relatedEntityType, relatedEntityId, isRead, createdAt }], page, pageSize, totalCount, totalPages }`
+  - **Use:** Render list grouped by date. Use `notificationType` for the icon colour: Arrival = green, Delay = amber, Incident = red, Approval = blue, Reminder = grey, Broadcast = purple. Use `relatedEntityType` + `relatedEntityId` for deep-link navigation on tap.
+  - **Errors:**
+    - `401` → refresh token flow
+  - **Side effects:** None
+
+- [ ] `GET /notifications/unread-count` — badge count
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response 200:** `{ count: int }`
+  - **Use:** Display `count` as badge on the Notifications tab in bottom navigation. If `count == 0`, hide the badge.
+  - **Side effects:** Update badge in bottom nav bar
+
+- [ ] `POST /notifications/{id}/read` — mark single read
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response:** `204 No Content`
+  - **Use:** Called when user taps a notification. Remove the unread blue dot.
+  - **Errors:**
+    - `404 NOT_FOUND` → notification not found or belongs to another user. Silently ignore.
+  - **Side effects:** Decrement unread badge count locally · Remove blue dot from the tapped item
+
+- [ ] `POST /notifications/read-all` — mark all read
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response:** `204 No Content`
+  - **Use:** Called when user taps "Mark all read" button.
+  - **Side effects:** Set unread badge to 0 · Remove all blue dots · Refresh notification list
+
+### Firebase
+
+- [ ] Handle FCM push notification in foreground → show local notification
+- [ ] Handle FCM tap → deep link to related entity (trip, request, incident)
+  - Deep link map: `relatedEntityType == "Trip"` → trip detail · `"Request"` → my requests · `"Incident"` → (driver only) active trip
+- [ ] Update FCM token on login via `fcmToken` field in login request
+- [ ] On token refresh (Firebase callback) → call `PATCH /users/{id}/fcm-token`
+
+### Screen
+
+- [ ] List grouped by Today / Yesterday / Earlier
+- [ ] Each item: colored icon by type, title, body, time, unread blue dot
+- [ ] Tap → navigate to related screen via `relatedEntityType` + `relatedEntityId`
+- [ ] "Mark all read" button top right
+- [ ] Empty state: "No notifications yet"
+
+---
+
+## Phase 4 — Employee: Requests
+
+### API Calls
+
+- [ ] `POST /requests` — submit new request (4 types)
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Request:** `{ requestType: string ✱, targetDate: DateOnly ✱, reason?: string, requestedRouteId?: int, requestedStopId?: int, absenceReason?: string, expectedArrivalTime?: TimeOnly, targetStopId?: int }`
+  - **Conditional fields by type:**
+    - `RouteChange` → requires `requestedRouteId` ✱ + `requestedStopId` ✱ (the new route and stop)
+    - `Absence` → requires `absenceReason` ✱ (one of `Sick`, `Personal`, `Other`)
+    - `LateArrival` → requires `expectedArrivalTime` ✱ (e.g. `"08:30:00"`)
+    - `TemporaryStopChange` → requires `targetStopId` ✱ (the temporary boarding stop)
+  - **Response 201:** Full `RequestDto` with `requestId`, `status: "Pending"`, `createdAt`
+  - **Use:** Show success toast "Request submitted". Navigate back to My Requests list. The new request appears at the top with "Pending" status.
+  - **Errors:**
+    - `409 DUPLICATE_REQUEST` → "You already have a pending request for this date"
+    - `422 VALIDATION_ERROR` → Show field-level errors (e.g. "Stop must belong to the requested route")
+  - **Side effects:** Toast "Request submitted" · Navigate back to My Requests · Invalidate requests cache
+
+- [ ] `GET /requests/my?page=1&pageSize=25` — my request history
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Query:** `status?: string` (`Pending`, `Approved`, `Rejected`, `Cancelled`), `from?: DateOnly`, `to?: DateOnly`, `page: int`, `pageSize: int`
+  - **Response 200:** `{ items: [{ requestId, requestType, targetDate, status, reason, adminNote, createdAt, reviewedAt, rowVersion }], page, pageSize, totalCount, totalPages }`
+  - **Use:** Display in list with status chips: Pending = amber, Approved = green, Rejected = red, Cancelled = grey. Show `adminNote` if present (for approved/rejected).
+  - **Side effects:** None
+
+- [ ] `DELETE /requests/{id}` — withdraw pending request
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response:** `204 No Content`
+  - **Use:** Remove the request from the active list or change its status chip to "Cancelled".
+  - **Errors:**
+    - `403 FORBIDDEN` → "This request belongs to another employee" (should not happen in normal flow)
+    - `404 NOT_FOUND` → "Request not found" (already withdrawn or deleted)
+    - `409 CONFLICT` → "This request has already been reviewed and cannot be withdrawn"
+  - **Side effects:** Toast "Request withdrawn" · Remove from active list or update status · Invalidate requests cache
+
+- [ ] `GET /routes` — route list for request form pickers
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Query:** `direction?: byte` (1 = inbound, 2 = outbound), `isActive?: bool`
+  - **Response 200:** `{ items: [{ routeId, routeName, direction, isActive }], page, pageSize, totalCount, totalPages }`
+  - **Use:** Populate route dropdown in RouteChange request form. Filter to `isActive: true`.
+  - **Side effects:** None
+
+- [ ] `GET /routes/{id}` — route detail with stops (for route change request flow)
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response 200:** `{ routeId, routeName, direction, isActive, stops: [{ routeStopId, stopId, stopName, stopOrder, scheduledTime }] }`
+  - **Use:** When user selects a route in the RouteChange form, fetch its stops to populate the stop picker. Only show stops belonging to the selected route.
+  - **Errors:**
+    - `404 NOT_FOUND` → "Route not found"
+  - **Side effects:** Populate stop picker with the route's stops
+
+- [ ] `GET /stops` — stop list for request form pickers
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Query:** `search?: string`, `page?: int`, `pageSize?: int`
+  - **Response 200:** `{ items: [{ stopId, stopName, latitude, longitude, geofenceRadius }], page, pageSize, totalCount, totalPages }`
+  - **Use:** Populate stop picker in TemporaryStopChange request form.
+  - **Side effects:** None
+
+### Screen: My Requests
+
+- [ ] Tab bar: Active | History
+- [ ] Request card: type icon + badge, target date, status chip (Pending = amber, Approved = green, Rejected = red, Cancelled = grey), reason snippet
+- [ ] Withdraw button on Pending requests (with confirm dialog: "Are you sure you want to withdraw this request?")
+- [ ] FAB: "+ New Request"
+
+### Screen: New Request Flow (3 steps)
+
+- [ ] Step 1 — Select type (4 large icon cards):
+  - Route Change (`requestType: "RouteChange"`) → needs `requestedRouteId` + `requestedStopId`
+  - Absence (`requestType: "Absence"`) → needs `targetDate` + `absenceReason`
+  - Late Arrival (`requestType: "LateArrival"`) → needs `expectedArrivalTime`
+  - Stop Change (`requestType: "TemporaryStopChange"`) → needs `targetStopId`
+- [ ] Step 2 — Fill details:
+  - Date picker for `targetDate` (must be today or future)
+  - Route dropdown from `GET /routes` (for RouteChange)
+  - Stop dropdown from `GET /routes/{id}` stops (for RouteChange — filtered to selected route)
+  - Stop dropdown from `GET /stops` (for TemporaryStopChange)
+  - Absence reason radio: Sick / Personal / Other (for Absence)
+  - Time picker for `expectedArrivalTime` (for LateArrival)
+- [ ] Step 3 — Confirm + reason text field (optional free text)
+- [ ] Submit → `POST /requests` → success toast → back to My Requests
+- [ ] Handle `DUPLICATE_REQUEST` 409 → "You already have a pending request for this date"
+
+---
+
+## Phase 5 — Employee: Trip History & Ratings
+
+### API Calls
+
+- [ ] `GET /trips/my` — employee's trip history *(Note: Employee role uses this for their assigned route's trips; backend filters by the employee's route assignments)*
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Query:** `from?: DateOnly`, `to?: DateOnly`
+  - **Response 200:** Array of `TripSummaryDto`: `[{ tripId, routeId, routeName, busId, busPlate, driverId, driverName, tripDate, scheduledStart, actualStart, actualEnd, status }]`
+  - **Use:** Display chronological list. Calculate delay from `scheduledStart` vs `actualStart`. Show status chips: Completed = green, Cancelled = grey, InProgress = blue.
+  - **Side effects:** None
+
+- [ ] `GET /trips/{id}` — trip detail
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response 200:** `{ tripId, routeId, routeName, busId, busPlate, driverId, driverName, tripDate, scheduledStart, actualStart, actualEnd, status, replacedTripId, rowVersion }`
+  - **Use:** Show full trip detail including route, bus, driver, times, and delay calculation.
+  - **Errors:**
+    - `404 NOT_FOUND` → "Trip not found"
+  - **Side effects:** None
+
+- [ ] `GET /trips/{id}/arrivals` — stop timeline *(⚠ backend Phase 7 — not yet available)*
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response 200:** Array of `[{ stopId, stopName, stopOrder, scheduledTime, enteredGeofenceAt, arrivedAt, leftAt, dwellSeconds, delayMinutes }]`
+  - **Use:** Render vertical stop timeline. Green check = arrived, amber clock = delayed, grey = not reached.
+  - **Side effects:** None
+
+- [ ] `POST /trips/{id}/ratings` — submit rating after trip
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Request:** `{ tripRating: byte ✱ (1–5), driverRating: byte ✱ (1–5), comment?: string }`
+  - **Response:** `204 No Content`
+  - **Use:** Show success animation. Dismiss the rating modal.
+  - **Errors:**
+    - `400 BAD_REQUEST` → "Rating window has closed" — the 48-hour window after trip completion has passed
+    - `404 NOT_FOUND` → "Trip not found"
+    - `409 ALREADY_RATED` → Dismiss silently (user already rated, probably a double-tap)
+  - **Side effects:** Dismiss rating modal · Show success animation · Navigate back to trip history
+
+### Screen: Trip History
+
+- [ ] Chronological list: date, route name, status chip, delay (green = on time / early, red = late, with ±N min)
+- [ ] Tap → trip detail with stop timeline (from `GET /trips/{id}/arrivals`)
+
+### Screen: Rate Trip (post-trip modal)
+
+- [ ] Triggered by FCM push after trip completes (notification type `Reminder`)
+- [ ] Two rating rows: "Rate the trip" + "Rate the driver" (1–5 amber stars)
+- [ ] Optional comment field (max 500 chars)
+- [ ] Submit → success animation → dismiss
+- [ ] Handle `ALREADY_RATED` 409 → dismiss silently
+- [ ] Handle `RATING_WINDOW_CLOSED` 400 → show "Rating window has closed" and dismiss
+
+---
+
+## Phase 6 — Driver: My Schedule
+
+### API Calls
+
+- [ ] `GET /trips/my?from=today&to=today` — today's schedule
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Query:** `from: DateOnly` (today), `to: DateOnly` (today, or today + 6 for weekly view)
+  - **Response 200:** Array of `TripSummaryDto`: `[{ tripId, routeId, routeName, busId, busPlate, driverId, driverName, tripDate, scheduledStart, actualStart, actualEnd, status }]`
+  - **Use:** Display as timeline cards. Current/next trip (status = `Scheduled` with nearest `scheduledStart`) highlighted with amber left border. Show `routeName`, departure time from `scheduledStart`, `busPlate`. Passenger count: not directly available from this endpoint — fetch from trip detail or attendance.
+  - **Side effects:** None
+
+- [ ] `GET /trips/{id}` — trip detail before starting
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response 200:** Full `TripDetailDto` (see Phase 5 above)
+  - **Use:** Show trip details before the driver starts it: route, bus, schedule time.
+  - **Side effects:** Cache `rowVersion` for potential future edits
+
+### Screen
+
+- [ ] Today's trips as timeline cards
+- [ ] Current/next trip highlighted with amber left border
+- [ ] Each card: route name, departure time, bus plate
+- [ ] Tap → Trip Start screen (Phase 7)
+
+---
+
+## Phase 7 — Driver: Trip Lifecycle
+
+### API Calls
+
+- [ ] `POST /trips/{id}/start` — start trip
+  - **Headers:** `Authorization: Bearer <accessToken>`, `Idempotency-Key: <uuid>` ✱
+  - **Request:** `{ latitude: decimal ✱, longitude: decimal ✱, startedAt: DateTimeOffset ✱ }`
+  - **Use:** Get current GPS position from device. Generate a UUID v4 for `Idempotency-Key` and store it locally — if the request fails and is retried, reuse the same key. Send device timestamp as `startedAt`.
+  - **Response 200:** `{ tripId, status: "InProgress", actualStart, delayMinutes, hubGroup: "trip-101", stops: [{ stopId, stopOrder, latitude, longitude, geofenceRadius }] }`
+  - **Use:** Navigate to Active Trip screen. Use `stops` array for geofence markers on the map. Use `hubGroup` as the SignalR group name. Store `delayMinutes` for display.
+  - **Errors:**
+    - `403 FORBIDDEN` → "You are not the assigned driver for this trip"
+    - `409 TRIP_ALREADY_STARTED` → Navigate to Active Trip directly (idempotent — trip was already started, possibly by a previous attempt)
+    - `409 TRIP_NOT_SCHEDULED` → "This trip cannot be started" (cancelled or already completed)
+  - **Side effects:** Navigate → Active Trip screen · Start foreground location service · Start heartbeat timer · Connect to SignalR group
+
+- [ ] `POST /trips/{id}/end` — end trip
+  - **Headers:** `Authorization: Bearer <accessToken>`, `Idempotency-Key: <uuid>` ✱
+  - **Request:** `{ latitude: decimal ✱, longitude: decimal ✱, endedAt: DateTimeOffset ✱ }`
+  - **Response 200:** Updated `TripDetailDto` with `status: "Completed"`
+  - **Errors:**
+    - `403 FORBIDDEN` → "You are not the assigned driver for this trip"
+    - `409 CONFLICT` → "Trip is not currently in progress" (already ended or not started)
+  - **Side effects:** Stop foreground location service · Stop heartbeat timer · Flush any buffered GPS points · Disconnect from SignalR group · Navigate → schedule screen · Toast "Trip completed"
+
+- [ ] `POST /trips/{id}/heartbeat` — liveness ping every 60 s while trip is active
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Request:** None (empty body)
+  - **Response:** `204 No Content`
+  - **Use:** Send automatically every 60 seconds from a background timer while the trip is InProgress. If the heartbeat stops, the backend marks the trip as Stale after 10 minutes and auto-closes it after 30 minutes.
+  - **Errors:**
+    - `404 NOT_FOUND` → Trip not found (may have been force-ended by admin). Stop heartbeat timer, navigate to schedule.
+  - **Side effects:** None visible to the user — this is a background keep-alive
+
+### Screen: Trip Start
+
+- [ ] Large amber "Start Trip" button (center, with ripple animation)
+- [ ] Trip info card above: route, bus, schedule time
+- [ ] Countdown timer if departure is in future (calculated from `scheduledStart`)
+- [ ] On start → call `POST /trips/{id}/start` → navigate to Active Trip screen
+- [ ] Handle `TRIP_ALREADY_STARTED` → navigate to Active Trip directly
+- [ ] Handle `TRIP_NOT_SCHEDULED` → show error snackbar
+
+### Screen: Active Trip
+
+- [ ] Top half: map with route line, my position (amber pulsing marker), upcoming stop markers with geofence circles
+- [ ] Bottom glass panel:
+  - Current speed (large, JetBrains Mono) + "km/h" — from device GPS
+  - Next stop name + ETA (from SignalR `EtaUpdated` or `GET /trips/{id}/eta`)
+  - Stop progress: dots showing passed (amber) / current (blue) / remaining (grey)
+- [ ] FAB bottom right: "⚠ Report Issue" (red, always visible) → Phase 9 incident screen
+- [ ] Bottom: "End Trip" button (requires hold-to-confirm 2 s)
+- [ ] Background heartbeat: `POST /trips/{id}/heartbeat` every 60 s
+- [ ] "Passengers" button → navigate to attendance screen (Phase 7B)
+
+---
+
+## Phase 7B — Driver: Attendance
+
+### API Calls
+
+- [ ] `GET /trips/{id}/attendance` — passenger list for the trip
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response 200:** `[{ userId, userName, status }]` where `status` is one of `Unknown` (0), `Present` (1), `Absent` (2), `NotifiedAbsence` (3)
+  - **Use:** Display the passenger list with current attendance status. `NotifiedAbsence` rows show a "notified" badge and cannot be changed to `Absent` (the backend prevents this). `Unknown` is the default — the driver marks each passenger.
+  - **Errors:**
+    - `403 FORBIDDEN` → "You are not the assigned driver for this trip"
+    - `404 NOT_FOUND` → "Trip not found"
+  - **Side effects:** None
+
+- [ ] `PUT /trips/{id}/attendance` — mark attendance for passengers
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Request:** `{ records: [{ userId: int ✱, status: string ✱ }] }` — status values: `"Present"`, `"Absent"`, `"NotifiedAbsence"`
+  - **Response:** `204 No Content`
+  - **Use:** Send the updated attendance list. Only send rows that changed. The backend prevents overwriting `NotifiedAbsence` with `Absent` (admin pre-set from absence request approval).
+  - **Errors:**
+    - `400 BAD_REQUEST` → "Invalid user IDs or status values"
+    - `403 FORBIDDEN` → "You are not the assigned driver and lack ScheduleTrips permission"
+    - `404 NOT_FOUND` → "Trip not found"
+  - **Side effects:** Toast "Attendance saved" · Update attendance list locally
+
+### Screen: Attendance
+
+- [ ] List of passengers with name and attendance toggle
+- [ ] Each row: user name, three-state toggle → Present (green check) / Absent (red X) / Unknown (grey dash)
+- [ ] Rows with `NotifiedAbsence` status: show "Notified absence" badge (blue), toggle disabled
+- [ ] "Save" button at bottom → `PUT /trips/{id}/attendance`
+- [ ] Accessible from Active Trip screen via "Passengers" button
+
+---
+
+## Phase 8 — Driver: GPS Upload
+
+### API Calls
+
+- [ ] `POST /trips/{id}/locations` — batch upload GPS points
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Request:** `{ points: [{ clientPointId: string ✱, latitude: decimal ✱, longitude: decimal ✱, speed?: decimal, heading?: decimal, accuracyMeters?: decimal, batteryLevel?: byte, recordedAt: DateTimeOffset ✱ }] }`
+  - **Field details:**
+    - `clientPointId` — UUID v4 generated on the device. Used for deduplication — the server silently ignores duplicates.
+    - `speed` — km/h from device GPS
+    - `heading` — degrees 0–360 from device GPS
+    - `accuracyMeters` — GPS accuracy. Points > 100 m are stored but excluded from geofence/ETA evaluation.
+    - `batteryLevel` — 0–100 from device battery API
+    - `recordedAt` — device timestamp when the GPS point was captured
+  - **Max batch size:** 500 points per request
+  - **Response 202:** `{ accepted: int, duplicates: int, rejected: int, geofenceEvents: [{ stopId, event, at }] }`
+  - **Use:** Log `accepted`/`duplicates`/`rejected` counts for debugging. Process `geofenceEvents`: `event == "Enter"` means the bus entered a stop's geofence — show a notification to passengers. Mark uploaded points as synced in SQLite.
+  - **Errors:**
+    - `403 FORBIDDEN` → "You are not the assigned driver for this trip"
+    - `409 CONFLICT` → "Trip is not in progress" — trip has ended or was force-closed. Stop the location service.
+  - **Rate limit:** 20 requests per minute per driver. On `429` → back off and retry.
+  - **Side effects:** Mark SQLite rows as synced · Process geofence events
+
+### Location Service
+
+- [ ] Start foreground location service when trip starts
+- [ ] Collect GPS point every 12 seconds (configurable via system settings)
+- [ ] Include: `latitude`, `longitude`, `speed`, `heading`, `accuracyMeters`, `batteryLevel`, `recordedAt`, `clientPointId` (UUID v4)
+- [ ] Buffer points in SQLite when offline (`IsSynced = false`)
+- [ ] Upload in batches (max 500 points) when online
+- [ ] On upload success → mark points as synced in SQLite
+- [ ] Retry failed uploads with exponential backoff (1 s, 2 s, 4 s, 8 s, max 60 s)
+- [ ] Stop location service when trip ends
+
+### Offline Handling
+
+- [ ] Create `trip_locations` SQLite table: `clientPointId TEXT PK`, `tripId INT`, `lat REAL`, `lng REAL`, `speed REAL`, `heading REAL`, `accuracy REAL`, `battery INT`, `recordedAt TEXT`, `isSynced INT DEFAULT 0`
+- [ ] Connectivity listener → trigger batch sync on reconnect
+- [ ] Show "Offline — buffering GPS" indicator in Active Trip screen (amber banner)
+
+---
+
+## Phase 9 — Driver: Report Incident
+
+### API Calls
+
+- [ ] `POST /trips/{tripId}/incidents` — report incident
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Request:** `{ incidentType: string ✱, severity: byte ✱, description?: string, latitude?: decimal, longitude?: decimal }`
+  - **Field details:**
+    - `incidentType` — one of `"Breakdown"`, `"Accident"`, `"Traffic"`, `"Other"`
+    - `severity` — 1 (low) to 5 (critical)
+    - `latitude` / `longitude` — auto-attach from current device GPS position. If omitted, the backend attaches the latest known trip location.
+    - `description` — free-text detail, optional
+  - **Response 201:** `{ incidentId, tripId, driverId, driverName, incidentType, severity, description, latitude, longitude, reportedAt, isResolved: false, resolvedBy: null, resolvedByName: null, resolvedAt: null, resolutionNotes: null }`
+  - **Use:** Show confirmation: "Admin has been notified". Navigate back to Active Trip screen.
+  - **Errors:**
+    - `403 FORBIDDEN` → "You are not the assigned driver of this trip"
+    - `404 NOT_FOUND` → "Trip not found"
+    - `409 CONFLICT` → "An identical open incident already exists on this trip"
+    - `422 VALIDATION_ERROR` → Show field-level errors (e.g. "Incident type is required")
+  - **Side effects:** Toast "Incident reported — admin notified" · Navigate back to Active Trip
+
+### Screen
+
+- [ ] Incident type (4 large colored cards in 2×2 grid):
+  - Breakdown (red) → `incidentType: "Breakdown"`
+  - Accident (dark red) → `incidentType: "Accident"`
+  - Heavy Traffic (orange) → `incidentType: "Traffic"`
+  - Other (blue) → `incidentType: "Other"`
+- [ ] Severity slider: 1 Low → 2 Medium → 3 High → 4 → 5 Critical (colour changes from green to red)
+- [ ] Description text field (optional, max 1000 chars)
+- [ ] "Location attached automatically" note (show current lat/lng as confirmation)
+- [ ] Submit → `POST /trips/{tripId}/incidents` → "Admin has been notified" confirmation
+- [ ] Handle when offline: show error "Internet connection required to report incidents"
+
+---
+
+## Phase 10 — Shared: Profile & Settings
+
+### API Calls
+
+- [ ] `GET /auth/me` — profile info
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Response 200:** `{ userId, fullName, employeeNumber, role, permissions[], defaultStopId, canSelectOwnRoute }`
+  - **Use:** Display on Profile screen. Show role as a badge (Employee = blue, Driver = amber).
+  - **Side effects:** None
+
+- [ ] `POST /auth/change-password` — change password
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Request:** `{ currentPassword: string ✱, newPassword: string ✱ }`
+  - **Response:** `204 No Content`
+  - **Use:** Show success message. All other sessions are logged out (server revokes all other refresh tokens).
+  - **Errors:**
+    - `401 UNAUTHORIZED` → "Not authenticated" — token expired during the form fill
+    - `422 VALIDATION_ERROR` → "Current password is incorrect" or "New password must be at least 8 characters" (from `errors` object)
+  - **Side effects:** Toast "Password changed successfully" · Clear password fields
+
+- [ ] `PATCH /users/{id}/fcm-token` — update FCM token on token refresh
+  - **Headers:** `Authorization: Bearer <accessToken>`
+  - **Path:** `id` = current user's `userId` from auth store
+  - **Request:** `{ fcmToken: string ✱ }`
+  - **Response:** `204 No Content`
+  - **Use:** Called automatically when Firebase generates a new device token (not user-initiated). The `id` in the path must match the authenticated user's ID.
+  - **Errors:**
+    - `403 FORBIDDEN` → "Cannot update another user's token" (should never happen if `id` is correct)
+  - **Side effects:** None visible to user
+
+### Screen: Profile
+
+- [ ] Name (`fullName`), employee number (`employeeNumber`), role badge (`role`)
+- [ ] Change password form (current password + new password fields)
+- [ ] Logout button → `POST /auth/logout` → clear storage → navigate to login
+
+---
+
+## Error Handling (Global)
+
+| HTTP | Code | Action |
+|---|---|---|
+| `401` | `UNAUTHORIZED` | Silent refresh via `POST /auth/refresh`. If refresh fails → clear storage → navigate to login. |
+| `403` | `FORBIDDEN` | "You don't have permission to do this" toast. |
+| `404` | `NOT_FOUND` | "Not found" inline message on the current screen. |
+| `409` | `DUPLICATE_REQUEST` | "You already have a pending request for this date" toast. |
+| `409` | `ALREADY_RATED` | Dismiss the rating modal silently. |
+| `409` | `TRIP_ALREADY_STARTED` | Navigate to Active Trip screen (treat as success). |
+| `409` | `CONFLICT` (generic) | Show the `title` from the RFC 7807 error body as a toast. |
+| `422` | `VALIDATION_ERROR` | Show field-level errors from `errors` object under the relevant form fields. |
+| `429` | `RATE_LIMITED` | Parse `Retry-After` header → "Please wait X seconds before trying again." Show countdown. |
+| `500` | — | "Something went wrong. Please try again." toast. Log error details for debugging. |
+| — | No internet | Show persistent offline banner at top of screen. Queue write operations for retry. Show "Offline" indicator. |
+
+**Error response shape (all errors):**
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc7807",
+  "title": "One sentence summary",
+  "status": 422,
+  "code": "VALIDATION_ERROR",
+  "errors": { "fieldName": ["Error message"] }
+}
+```
+Use `code` for programmatic handling, `title` for user display, `errors` for field-level messages.
+
+---
+
+## SignalR Event Handlers (Employee)
+
+| Event | Payload | Action |
+|---|---|---|
+| `LocationUpdated` | `{ tripId, latitude, longitude, speed, heading, recordedAt }` | Animate bus marker to new position on map |
+| `EtaUpdated` | `{ tripId, stopId, etaMinutes, confidence, source }` | Update ETA number + confidence dot (green = historical, yellow = estimated) |
+| `StopArrived` | `{ tripId, stopId, arrivedAt, delayMinutes }` | Update progress dots (mark stop as arrived) |
+| `TripStarted` | `{ tripId, driverName, busPlate, routeName }` | Show bus marker, clear "no active trip" state |
+| `TripEnded` | `{ tripId, actualEnd }` | Show "Trip completed" banner, offer rating |
+| `TripStale` | `{ tripId, lastSeenAt }` | Show "Bus signal lost" amber warning banner |
+| `TripAutoClosed` | `{ tripId, closedAt }` | Show "Trip ended automatically" banner |
+| `TripReplaced` | `{ originalTripId, newTripId }` | Show "Bus replaced" banner, re-subscribe to new trip |
+
+---
+
+## SignalR Event Handlers (Driver)
+
+| Event | Payload | Action |
+|---|---|---|
+| `StopArrived` | `{ tripId, stopId, arrivedAt, delayMinutes }` | Update stop progress on Active Trip screen |
+| `EtaUpdated` | `{ tripId, stopId, etaMinutes, confidence, source }` | Update next-stop ETA display |
+| `TripStale` | `{ tripId, lastSeenAt }` | Show warning — heartbeat may have failed. Trigger immediate heartbeat. |
+| `TripAutoClosed` | `{ tripId, closedAt }` | Show "Trip was auto-closed due to signal loss". Stop location service. Navigate to schedule. |
+
+---
+
+## Bottom Navigation
+
+**Employee:** Home (map) · Notifications (badge) · Requests · History
+**Driver:** Schedule · Active Trip · Passengers · Profile
+
+---
+
+## Deferred Backend Items — What Frontend Must Trigger
+
+The following backend features are **not yet built**. Each item describes what the backend needs, what the frontend must prepare, and what will work automatically once the backend delivers.
+
+### 1. SignalR Hub (Backend Phase 6 — entirely unbuilt)
+
+**What's missing:** The entire `/hubs/tracking` hub, including `SubscribeToTrip`, `UnsubscribeFromTrip`, and all server-to-client events (`LocationUpdated`, `EtaUpdated`, `StopArrived`, `TripStarted`, `TripEnded`, `TripStale`, `TripAutoClosed`, `TripReplaced`).
+
+**What frontend must build now:**
+- Implement the full SignalR client connection and event handler code as specified above — it will work as soon as the backend hub is deployed.
+- **Implement a polling fallback:** While SignalR is unavailable, poll `GET /trips/{id}/location/latest` every 10–15 seconds for the Employee tracking screen. Use `GET /trips/active` every 30 seconds to detect trip start/end.
+- Wrap SignalR logic in a service that gracefully degrades to polling when the hub connection fails.
+
+**What happens automatically:** Once the backend deploys Phase 6, the SignalR connection will establish and all real-time events will flow without any frontend code changes.
+
+---
+
+### 2. GPS Broadcast via SignalR (Backend Phase 5 → 6)
+
+**What's missing:** `POST /trips/{id}/locations` does NOT broadcast the newest point over SignalR yet. GPS points are ingested and stored, but no `LocationUpdated` event fires.
+
+**What frontend must build now:**
+- The driver's GPS upload (Phase 8) works — points are stored on the backend.
+- Employee tracking must use polling `GET /trips/{id}/location/latest` as the live update mechanism.
+
+**What happens automatically:** Once the backend wires the SignalR broadcast into the location ingestion pipeline, `LocationUpdated` events will fire to all trip subscribers. The employee app will receive real-time position updates.
+
+---
+
+### 3. Geofencing & ETA Engine (Backend Phase 7 — entirely unbuilt)
+
+**What's missing:** `IGeofenceService`, `IEtaService`, `TripStopArrival` entity, `SegmentTravelStats` entity. The endpoints `GET /trips/{id}/eta`, `GET /trips/{id}/arrivals` do not exist yet.
+
+**What frontend must build now:**
+- Build the ETA display UI (Phase 2) with a loading/placeholder state: "ETA calculating…" or "—" when the endpoint returns 404.
+- Build the stop arrival timeline UI (Phase 5) with empty state: "Arrival data not yet available."
+- Wrap ETA and arrival API calls in try/catch that gracefully handles 404 until the endpoints exist.
+
+**What happens automatically:** Once the backend delivers Phase 7, the ETA endpoint will return data and `StopArrived` / `EtaUpdated` SignalR events will fire. The frontend UI will populate automatically.
+
+---
+
+### 4. Geofence Arrival Notifications (Backend Phase 8 → 7)
+
+**What's missing:** Push notification triggered when the bus enters a stop's geofence ("Your bus is approaching your stop"). The notification trigger depends on `IGeofenceService` which is not yet built.
+
+**What frontend must build now:**
+- Nothing specific — the notification handler in Phase 3 already handles all notification types including `Arrival`.
+- FCM push handling and in-app notification display should already work for other types.
+
+**What happens automatically:** Once geofencing is built and connected to the notification service, `Arrival` type notifications will appear in the employee's notification list and as push notifications.
+
+---
+
+### 5. Request Approval/Rejection Notifications (Backend Phase 8 → 9)
+
+**What's missing:** Push notification when an admin approves or rejects an employee's request. The trigger is deferred pending integration.
+
+**What frontend must build now:**
+- The notification type `Approval` is already handled in Phase 3.
+- As a **workaround**, employees should pull-to-refresh on the My Requests screen (`GET /requests/my`) to check for status changes.
+
+**What happens automatically:** Once the backend wires the notification trigger into the approval/rejection flow, employees will receive push notifications and in-app notifications of type `Approval` with the decision.
+
+---
+
+### 6. Trip Replacement Stop Filtering (Backend Phase 4 → 7)
+
+**What's missing:** When a trip is replaced via `POST /trips/{id}/replace`, the replacement trip should carry over only not-yet-served stops. Currently, all route stops are carried over because `TripStopArrivals` (which tracks which stops were already served) does not exist yet.
+
+**What frontend must build now:**
+- Nothing — this is backend-only logic. The driver and employee apps consume the replacement trip as-is.
+
+**What happens automatically:** Once `TripStopArrivals` exist, replacement trips will only include stops the original bus hadn't reached yet.
+
+---
+
+### 7. Segment Statistics (Backend Phase 13 → 7)
+
+**What's missing:** `SegmentStatsAggregationJob` cannot compute per-segment durations because `TripStopArrivals` don't exist yet. The `SegmentTravelStats` table will remain empty, so the ETA engine will always fall back to OSRM routing estimates (never historical data).
+
+**What frontend must build now:**
+- Nothing — the ETA display already handles both `source: "historical"` and `source: "routing"`. The confidence indicator will show yellow (estimated) until historical data accumulates.
+
+**What happens automatically:** Once segment statistics are computed, the ETA engine will prefer historical averages, the confidence indicator will turn green, and ETA accuracy will improve over time.
+
+---
+
+### 8. Driver Deletion Block (Backend Phase 2 — unchecked)
+
+**What's missing:** `DELETE /users/{id}` does not yet return 409 when the user is a driver on an in-progress trip. The driver could theoretically be deleted mid-trip.
+
+**What frontend must build now:**
+- Nothing — this is an admin-only action (Dashboard, not Mobile).
+
+**What happens automatically:** Once the backend adds the check, attempting to delete a driver with an active trip will return 409 with an appropriate message.

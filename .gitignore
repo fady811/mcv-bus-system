@@ -1,0 +1,42 @@
+# Build outputs
+bin/
+obj/
+.vs/
+*.user
+
+# Secrets & environment
+appsettings.Development.json
+appsettings.Production.json
+.env
+*.pfx
+firebase-*.json
+
+# Claude Code
+.claude/
+
+# Flutter
+mcvbus_mobile/.dart_tool/
+mcvbus_mobile/.flutter-plugins
+mcvbus_mobile/.flutter-plugins-dependencies
+mcvbus_mobile/.packages
+mcvbus_mobile/build/
+mcvbus_mobile/android/.gradle/
+mcvbus_mobile/android/local.properties
+mcvbus_mobile/android/key.properties
+mcvbus_mobile/ios/Pods/
+mcvbus_mobile/ios/.symlinks/
+mcvbus_mobile/ios/Flutter/Flutter.framework/
+mcvbus_mobile/ios/Flutter/Flutter.podspec
+mcvbus_mobile/coverage/
+mcvbus_mobile/*.g.dart
+mcvbus_mobile/google-services.json
+mcvbus_mobile/GoogleService-Info.plist
+mcvbus_mobile/pubspec.lock
+
+# React / Node
+mcvbus-dashboard/node_modules/
+mcvbus-dashboard/dist/
+mcvbus-dashboard/.env
+mcvbus-dashboard/.env.local
+mcvbus-dashboard/.env.production
+mcvbus-dashboard/coverage/
