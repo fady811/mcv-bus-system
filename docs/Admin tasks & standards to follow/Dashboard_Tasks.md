@@ -7,49 +7,49 @@
 
 ---
 
-## Phase 0 — Project Setup
+## Phase 0 — Project Setup ✅
 
-- [ ] Create Vite + React 18 + TypeScript project `mcvbus-dashboard`
-- [ ] Install: `tailwindcss`, `shadcn/ui`, `@tanstack/react-query`, `zustand`, `axios`, `react-router-dom v6`, `maplibre-gl`, `react-map-gl`, `@microsoft/signalr`, `recharts`, `react-hook-form`, `zod`, `date-fns`, `lucide-react`
-- [ ] Configure Tailwind dark mode (`class` strategy) + CSS variable theme
-- [ ] Set up shadcn/ui base components
-- [ ] Create `.env`: `VITE_API_URL`, `VITE_HUB_URL`, `VITE_MAP_STYLE`
-- [ ] Create folder structure per plan: `src/api/`, `src/features/`, `src/components/`, `src/store/`, `src/hooks/`, `src/types/`
-- [ ] Create `src/types/enums.ts` — all enums (TripStatus, RequestStatus, IncidentSeverity, BusStatus, etc.)
-- [ ] Create `src/types/api.types.ts` — all request/response interfaces from API doc
-- [ ] Create `src/api/client.ts` — Axios instance, request interceptor (attach Bearer), response interceptor (silent refresh with Promise lock)
-- [ ] Create `src/store/auth.store.ts` (Zustand) — `{ user, accessToken, setTokens, logout }`
-- [ ] Create `src/store/ui.store.ts` (Zustand) — `{ alerts[], pendingRequestCount, unreadNotifCount, activeTripsCount, openIncidentsCount }`
-- [ ] Token strategy: access token in Zustand memory only, refresh token in `localStorage` key `mcvbus_rt`
-- [ ] App boot: read `localStorage` → `POST /auth/refresh` → store token or redirect to `/login`
-- [ ] Set up `react-router-dom` with all routes declared + `ProtectedRoute` guards
-
----
-
-## Phase 1 — Shared Components
-
-- [ ] `GlassCard` — `bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl`
-- [ ] `StatusChip` — single source for TripStatus / RequestStatus / IncidentSeverity / BusStatus colors
-- [ ] `LivePulseRing` — CSS `@keyframes` pulse, colors: green/amber/red
-- [ ] `PagedTable` — generic sortable paginated table with CSV export trigger and selectable rows
-- [ ] `ConfirmDialog` — wraps shadcn `AlertDialog`, destructive variant
-- [ ] `ProtectedRoute` — reads `authStore`, checks permission key or role, redirects on fail
-- [ ] `NotificationBell` — unread count badge + dropdown (10 latest), "mark all read"
-- [ ] `SignalRProvider` — context holding `HubConnection`, registers all 11 event handlers
-- [ ] `AppShell` — sidebar (240 px) + topbar + `<Outlet>`
-- [ ] `Sidebar` — nav links filtered by user permissions, active state in amber
-- [ ] `TopBar` — page title, `NotificationBell`, user avatar menu, SignalR offline banner
-- [ ] `usePagination` hook — URL-synced page/pageSize/sortBy/sortDir
-- [ ] `usePermission` hook — `hasPermission(key)` + `isSuperAdmin()`
-- [ ] `useRowVersion` hook — caches `rowVersion` per entity for `If-Match` headers
+- [x] Create Vite + React 18 + TypeScript project `mcvbus-dashboard`
+- [x] Install: `tailwindcss`, `shadcn/ui`, `@tanstack/react-query`, `zustand`, `axios`, `react-router-dom v6`, `maplibre-gl`, `react-map-gl`, `@microsoft/signalr`, `recharts`, `react-hook-form`, `zod`, `date-fns`, `lucide-react`
+- [x] Configure Tailwind dark mode (`class` strategy) + CSS variable theme
+- [x] Set up shadcn/ui base components
+- [x] Create `.env`: `VITE_API_URL`, `VITE_HUB_URL`, `VITE_MAP_STYLE`
+- [x] Create folder structure per plan: `src/api/`, `src/features/`, `src/components/`, `src/store/`, `src/hooks/`, `src/types/`
+- [x] Create `src/types/enums.ts` — all enums (TripStatus, RequestStatus, IncidentSeverity, BusStatus, etc.)
+- [x] Create `src/types/api.types.ts` — all request/response interfaces from API doc
+- [x] Create `src/api/client.ts` — Axios instance, request interceptor (attach Bearer), response interceptor (silent refresh with Promise lock)
+- [x] Create `src/store/auth.store.ts` (Zustand) — `{ user, accessToken, setTokens, logout }`
+- [x] Create `src/store/ui.store.ts` (Zustand) — `{ alerts[], pendingRequestCount, unreadNotifCount, activeTripsCount, openIncidentsCount }`
+- [x] Token strategy: access token in Zustand memory only, refresh token in `localStorage` key `mcvbus_rt`
+- [x] App boot: read `localStorage` → `POST /auth/refresh` → store token or redirect to `/login`
+- [x] Set up `react-router-dom` with all routes declared + `ProtectedRoute` guards
 
 ---
 
-## Phase 2 — Auth
+## Phase 1 — Shared Components ✅
+
+- [x] `GlassCard` — `bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl`
+- [x] `StatusChip` — single source for TripStatus / RequestStatus / IncidentSeverity / BusStatus colors
+- [x] `LivePulseRing` — CSS `@keyframes` pulse, colors: green/amber/red
+- [x] `PagedTable` — generic sortable paginated table with CSV export trigger and selectable rows
+- [x] `ConfirmDialog` — wraps shadcn `AlertDialog`, destructive variant
+- [x] `ProtectedRoute` — reads `authStore`, checks permission key or role, redirects on fail
+- [x] `NotificationBell` — unread count badge + dropdown (10 latest), "mark all read"
+- [x] `SignalRProvider` — context holding `HubConnection`, registers all 11 event handlers
+- [x] `AppShell` — sidebar (240 px) + topbar + `<Outlet>`
+- [x] `Sidebar` — nav links filtered by user permissions, active state in amber
+- [x] `TopBar` — page title, `NotificationBell`, user avatar menu, SignalR offline banner
+- [x] `usePagination` hook — URL-synced page/pageSize/sortBy/sortDir
+- [x] `usePermission` hook — `hasPermission(key)` + `isSuperAdmin()`
+- [x] `useRowVersion` hook — caches `rowVersion` per entity for `If-Match` headers
+
+---
+
+## Phase 2 — Auth ✅
 
 ### API Calls
 
-- [ ] `POST /auth/login` → store tokens, start SignalR, navigate to `/`
+- [x] `POST /auth/login` → store tokens, start SignalR, navigate to `/`
   - **Request:** `{ employeeNumber: string ✱, password: string ✱, fcmToken?: string, deviceInfo?: string }`
   - **Response 200:** `{ accessToken, refreshToken, expiresIn: 300, user: { userId, fullName, employeeNumber, role, permissions[], defaultStopId, canSelectOwnRoute } }`
   - **Use:** Store `accessToken` in Zustand memory, `refreshToken` in `localStorage` key `mcvbus_rt`. Verify `user.role` is `Admin` or `SuperAdmin` — reject Driver/Employee logins with client-side message. Save `user` to `authStore`. Start SignalR connection. Navigate to `/`.
@@ -59,7 +59,7 @@
     - `429 RATE_LIMITED` → "Too many attempts. Try again in N minutes." (parse `Retry-After` header, show countdown)
   - **Side effects:** Navigate → `/` · Start SignalR · Call `SubscribeToAdminFeed()` via SignalR
 
-- [ ] `POST /auth/refresh` → called by Axios interceptor on 401
+- [x] `POST /auth/refresh` → called by Axios interceptor on 401
   - **Request:** `{ refreshToken: string ✱ }` — from `localStorage`
   - **Response 200:** `{ accessToken, refreshToken, expiresIn: 300, user: { ... } }`
   - **Use:** Replace both tokens. Use a Promise lock so concurrent 401s only trigger one refresh. Update `authStore.user`.
@@ -67,7 +67,7 @@
     - `401 UNAUTHORIZED` → refresh token expired/revoked. Clear `localStorage` + Zustand → navigate to `/login`.
   - **Side effects:** Retry all queued failed requests with the new access token
 
-- [ ] `POST /auth/logout` → clear tokens, stop SignalR, navigate to `/login`
+- [x] `POST /auth/logout` → clear tokens, stop SignalR, navigate to `/login`
   - **Request:** `{ refreshToken: string ✱ }`
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response:** `204 No Content`
@@ -75,13 +75,13 @@
     - `401` → token expired. Proceed with local cleanup anyway.
   - **Side effects:** Clear `localStorage` `mcvbus_rt` · Clear Zustand `authStore` · Disconnect SignalR · Navigate → `/login`
 
-- [ ] `GET /auth/me` → reload user on boot
+- [x] `GET /auth/me` → reload user on boot
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ userId, fullName, employeeNumber, role, permissions[], defaultStopId, canSelectOwnRoute }`
   - **Use:** Called after successful token refresh on app boot. Refresh `authStore.user`.
   - **Side effects:** Update auth store with fresh user + permission data
 
-- [ ] `POST /auth/change-password` → change the authenticated admin's password
+- [x] `POST /auth/change-password` → change the authenticated admin's password
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ currentPassword: string ✱, newPassword: string ✱ }`
   - **Response:** `204 No Content`
@@ -93,28 +93,28 @@
 
 ### Screen: Login (`/login`)
 
-- [ ] Full-viewport dark background with animated SVG bus route lines
-- [ ] Centered glass card: MCV logo, employee number + password fields
-- [ ] Amber "Sign In" button with loading spinner
-- [ ] `INVALID_CREDENTIALS` → inline error under password field
-- [ ] `ACCOUNT_DEACTIVATED` → banner error above form
-- [ ] 429 → "Too many attempts. Try again in N minutes." (parse `Retry-After`)
-- [ ] On success → `SubscribeToAdminFeed()` via SignalR
+- [x] Full-viewport dark background with animated SVG bus route lines
+- [x] Centered glass card: MCV logo, employee number + password fields
+- [x] Amber "Sign In" button with loading spinner
+- [x] `INVALID_CREDENTIALS` → inline error under password field
+- [x] `ACCOUNT_DEACTIVATED` → banner error above form
+- [x] 429 → "Too many attempts. Try again in N minutes." (parse `Retry-After`)
+- [x] On success → `SubscribeToAdminFeed()` via SignalR
 
 ### User Avatar Menu
 
-- [ ] Dropdown from top bar: user name, role badge, "Change Password", "Logout"
-- [ ] Change Password → modal with current + new password fields → `POST /auth/change-password`
+- [x] Dropdown from top bar: user name, role badge, "Change Password", "Logout"
+- [x] Change Password → modal with current + new password fields → `POST /auth/change-password`
 
 ---
 
-## Phase 3 — Dashboard Home (`/`)
+## Phase 3 — Dashboard Home (`/`) ✅
 
 **Permission:** `ViewLiveMap`
 
 ### API Calls
 
-- [ ] `GET /dashboard/summary` → 9 KPI metrics
+- [x] `GET /dashboard/summary` → 9 KPI metrics
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ activeTrips, delayedTrips, openIncidents, pendingRequests, busesAvailable, busesOnTrip, busesUnderMaintenance, todayOnTimeRate, averageRatingLast7Days }`
   - **Use:** Populate the 9 `GlassCard` KPI tiles. `todayOnTimeRate` is 0–1 (display as percentage). `averageRatingLast7Days` is 1.0–5.0 (display with one decimal + star icon).
@@ -122,13 +122,13 @@
     - `403 FORBIDDEN` → missing `ViewLiveMap` permission. Redirect to a "no permission" page.
   - **Side effects:** None — display only
 
-- [ ] `GET /dashboard/alerts` → catch up on missed SignalR alerts
+- [x] `GET /dashboard/alerts` → catch up on missed SignalR alerts
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `[{ alertType, tripId, incidentId, message, createdAt }]`
   - **Use:** Populate the `AlertBanner`. `alertType` values: `"StaledTrip"`, `"DelayAlert"`, `"OpenIncident"`. Called on page mount to backfill alerts that fired before the SignalR connection was established.
   - **Side effects:** Add alerts to `uiStore.alerts`
 
-- [ ] `GET /tracking/live` → all active trips with latest positions (for map)
+- [x] `GET /tracking/live` → all active trips with latest positions (for map)
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `[{ tripId, routeId, routeName, busPlate, driverName, delayMinutes, latestPosition: { locationId, clientPointId, latitude, longitude, speed, heading, accuracyMeters, batteryLevel, recordedAt } }]`
   - **Use:** Place one amber pulsing marker per trip on the map at `latestPosition.latitude/longitude`. Show `busPlate` and `driverName` in marker tooltip. Colour-code by delay: green ≤ 0, amber 1–10, red > 10.

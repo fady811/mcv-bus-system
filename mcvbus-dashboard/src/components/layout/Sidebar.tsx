@@ -1,0 +1,185 @@
+import { NavLink, useLocation } from 'react-router-dom'
+import {
+  LayoutDashboard,
+  Bus,
+  MapPin,
+  Route,
+  ClipboardList,
+  AlertTriangle,
+  BarChart3,
+  Users,
+  ScrollText,
+  Settings,
+  Network,
+  ChevronDown,
+} from 'lucide-react'
+import { useState } from 'react'
+import { cn } from '@/lib/utils'
+import { usePermission } from '@/hooks/usePermission'
+import { useUiStore } from '@/store/ui.store'
+import { Badge } from '@/components/ui/badge'
+
+interface NavItem {
+  label: string
+  to: string
+  icon: React.ElementType
+  permissionKey?: string
+  superAdminOnly?: boolean
+  badge?: () => number
+}
+
+interface NavGroup {
+  label: string
+  items: NavItem[]
+  /** If any child is visible the group is shown */
+  permissionKey?: string
+}
+
+export function Sidebar() {
+  const { can, isSuperAdmin } = usePermission()
+  const pendingCount = useUiStore((s) => s.pendingRequestsCount)
+  const location = useLocation()
+  const [networkOpen, setNetworkOpen] = useState(
+    location.pathname.startsWith('/network'),
+  )
+
+  const mainNav: NavItem[] = [
+    { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
+    { label: 'Trips',     to: '/trips',     icon: ClipboardList },
+    {
+      label: 'Requests',
+      to: '/requests',
+      icon: ClipboardList,
+      badge: () => pendingCount,
+    },
+    { label: 'Incidents', to: '/incidents', icon: AlertTriangle },
+    { label: 'Reports',   to: '/reports',   icon: BarChart3 },
+  ]
+
+  const adminNav: NavItem[] = [
+    { label: 'Users', to: '/users', icon: Users, permissionKey: 'users.view' },
+  ]
+
+  const networkItems: NavItem[] = [
+    { label: 'Stops',  to: '/network/stops',  icon: MapPin, permissionKey: 'stops.view'  },
+    { label: 'Routes', to: '/network/routes', icon: Route,  permissionKey: 'routes.view' },
+    { label: 'Buses',  to: '/network/buses',  icon: Bus,    permissionKey: 'buses.view'  },
+  ]
+  const visibleNetworkItems = networkItems.filter(
+    (item) => !item.permissionKey || can(item.permissionKey),
+  )
+
+  const systemNav: NavItem[] = [
+    { label: 'Audit Logs', to: '/audit-logs', icon: ScrollText, superAdminOnly: true },
+    { label: 'Settings',   to: '/settings',   icon: Settings,   superAdminOnly: true },
+  ]
+
+  function NavItemLink({ item }: { item: NavItem }) {
+    if (item.permissionKey && !can(item.permissionKey)) return null
+    if (item.superAdminOnly && !isSuperAdmin()) return null
+    const badgeCount = item.badge?.() ?? 0
+    return (
+      <NavLink
+        to={item.to}
+        className={({ isActive }) =>
+          cn(
+            'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+            isActive
+              ? 'bg-primary/15 text-primary'
+              : 'text-muted-foreground hover:bg-white/5 hover:text-foreground',
+          )
+        }
+      >
+        <item.icon className="h-4 w-4 shrink-0" />
+        {item.label}
+        {badgeCount > 0 && (
+          <Badge
+            variant="secondary"
+            className="ml-auto h-5 min-w-[20px] rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground"
+          >
+            {badgeCount > 99 ? '99+' : badgeCount}
+          </Badge>
+        )}
+      </NavLink>
+    )
+  }
+
+  return (
+    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-border bg-card/50">
+      {/* Logo */}
+      <div className="flex h-16 items-center gap-2.5 border-b border-border px-5">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+          <Bus className="h-4 w-4 text-primary-foreground" />
+        </div>
+        <div>
+          <p className="text-sm font-semibold leading-none text-foreground">MCV Bus</p>
+          <p className="text-[11px] text-muted-foreground">Admin Dashboard</p>
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
+        {/* Main */}
+        <div className="space-y-0.5">
+          {mainNav.map((item) => (
+            <NavItemLink key={item.to} item={item} />
+          ))}
+        </div>
+
+        {/* Network group — collapsible */}
+        {visibleNetworkItems.length > 0 && (
+          <div className="mt-4">
+            <button
+              onClick={() => setNetworkOpen((v) => !v)}
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground/60 hover:text-muted-foreground"
+            >
+              <Network className="h-3.5 w-3.5" />
+              Network
+              <ChevronDown
+                className={cn(
+                  'ml-auto h-3.5 w-3.5 transition-transform',
+                  networkOpen && 'rotate-180',
+                )}
+              />
+            </button>
+            {networkOpen && (
+              <div className="mt-0.5 space-y-0.5">
+                {visibleNetworkItems.map((item) => (
+                  <NavItemLink key={item.to} item={item} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Admin */}
+        {adminNav.some((item) => !item.permissionKey || can(item.permissionKey)) && (
+          <div className="mt-4">
+            <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
+              Admin
+            </p>
+            <div className="space-y-0.5">
+              {adminNav.map((item) => (
+                <NavItemLink key={item.to} item={item} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* System — SuperAdmin only */}
+        {isSuperAdmin() && (
+          <div className="mt-4">
+            <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
+              System
+            </p>
+            <div className="space-y-0.5">
+              {systemNav.map((item) => (
+                <NavItemLink key={item.to} item={item} />
+              ))}
+            </div>
+          </div>
+        )}
+      </nav>
+    </aside>
+  )
+}
