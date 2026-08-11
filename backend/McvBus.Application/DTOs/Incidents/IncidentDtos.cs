@@ -25,6 +25,8 @@ public record IncidentListQuery(
 public record IncidentSummaryDto(
     int IncidentId,
     int TripId,
+    int RouteId,
+    string RouteName,
     int DriverId,
     string DriverName,
     IncidentType IncidentType,

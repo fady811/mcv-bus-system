@@ -106,11 +106,17 @@ const router = createBrowserRouter(
             },
             {
               path: 'incidents',
-              element: (
-                <Suspense fallback={<PageLoader />}>
-                  <IncidentsPage />
-                </Suspense>
-              ),
+              element: <ProtectedRoute permissionKey={PERMISSIONS.HandleIncidents} />,
+              children: [
+                {
+                  index: true,
+                  element: (
+                    <Suspense fallback={<PageLoader />}>
+                      <IncidentsPage />
+                    </Suspense>
+                  ),
+                },
+              ],
             },
             {
               path: 'reports',

@@ -57,6 +57,8 @@ interface PagedTableProps<T> {
   selectedIds?: Set<number | string>
   onSelectionChange?: (ids: Set<number | string>) => void
   getRowId?: (row: T) => number | string
+  /** Extra className per row — e.g. a pulsing border on unresolved critical incidents */
+  getRowClassName?: (row: T) => string | undefined
   /** Called when user clicks CSV export; caller handles actual export logic */
   onExportCsv?: () => void
   isLoading?: boolean
@@ -84,6 +86,7 @@ export function PagedTable<T extends object>({
   selectedIds,
   onSelectionChange,
   getRowId,
+  getRowClassName,
   onExportCsv,
   isLoading = false,
   emptyMessage = 'No results found.',
@@ -117,7 +120,8 @@ export function PagedTable<T extends object>({
     (id: number | string) => {
       if (!onSelectionChange) return
       const next = new Set(selectedIds)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       onSelectionChange(next)
     },
     [selectedIds, onSelectionChange],
@@ -219,6 +223,7 @@ export function PagedTable<T extends object>({
                     className={cn(
                       'border-border transition-colors',
                       isSelected && 'bg-primary/5',
+                      getRowClassName?.(row),
                     )}
                   >
                     {selectable && (

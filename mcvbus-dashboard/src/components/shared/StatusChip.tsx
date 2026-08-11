@@ -50,11 +50,23 @@ const ATTENDANCE_STATUS_COLOURS: Record<AttendanceStatus, string> = {
   [AttendanceStatus.NotifiedAbsence]: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
 }
 
-/** Incident severity — integer 1–5 */
-function severityColour(severity: 1 | 2 | 3 | 4 | 5): string {
-  if (severity <= 2) return 'bg-green-500/15 text-green-400 border-green-500/30'
-  if (severity === 3) return 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-  return 'bg-red-500/15 text-red-400 border-red-500/30'
+// Incident severity 1–5: 1=green Low, 2=yellow Medium, 3=orange High,
+// 4=red Critical, 5=dark red Critical — five distinct tiers per
+// Dashboard_Tasks.md Phase 7, not the generic 3-bucket scheme this used to be.
+const SEVERITY_COLOURS: Record<1 | 2 | 3 | 4 | 5, string> = {
+  1: 'bg-green-500/15 text-green-400 border-green-500/30',
+  2: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
+  3: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
+  4: 'bg-red-500/15 text-red-400 border-red-500/30',
+  5: 'bg-red-900/40 text-red-300 border-red-800/50',
+}
+
+const SEVERITY_LABELS: Record<1 | 2 | 3 | 4 | 5, string> = {
+  1: 'Low',
+  2: 'Medium',
+  3: 'High',
+  4: 'Critical',
+  5: 'Critical',
 }
 
 // ── Discriminated union of chip variants ──────────────────────────────────
@@ -95,8 +107,8 @@ export function StatusChip(props: StatusChipProps) {
       label = INCIDENT_TYPE_LABELS[props.status]
       break
     case 'severity':
-      colour = severityColour(props.status)
-      label = `Severity ${props.status}`
+      colour = SEVERITY_COLOURS[props.status]
+      label = SEVERITY_LABELS[props.status]
       break
     case 'attendance':
       colour = ATTENDANCE_STATUS_COLOURS[props.status]

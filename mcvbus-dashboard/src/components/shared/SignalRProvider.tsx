@@ -1,10 +1,12 @@
 /**
  * SignalRProvider — holds the HubConnection and registers all event handlers.
  *
- * DEFERRED: The backend SignalR hub is not yet implemented (Phase 6 backend).
- * This provider is fully built so Phase 6 frontend can connect without rework.
- * The connection attempt will fail gracefully (retry with back-off), and
- * `signalROffline` in the UI store will be set to `true` until it connects.
+ * The backend hub (TrackingHub) has been live since Phase 4 — connects on
+ * login, retries with back-off if unreachable (`signalROffline` in the UI
+ * store reflects connection state), and every handler here has been
+ * verified against real payloads emitted by ITrackingHubContext.cs. A few
+ * payload shapes below don't match Dashboard_Tasks.md's documented shape —
+ * see the per-payload comments; the backend's actual record definitions won.
  *
  * JWT strategy: `accessTokenFactory` query string — NEVER Authorization header
  * (the header is not forwarded by browser WebSocket upgrade requests).
@@ -21,10 +23,36 @@ import {
   type ReactNode,
 } from 'react'
 import * as signalR from '@microsoft/signalr'
+import { toast } from 'sonner'
 import { HUB_URL } from '@/lib/constants'
 import { useAuthStore } from '@/store/auth.store'
 import { useUiStore } from '@/store/ui.store'
 import { queryClient } from '@/lib/queryClient'
+import { IncidentType, INCIDENT_TYPE_LABELS } from '@/types/enums'
+
+/**
+ * Short beep for severity ≥ 3 incidents — generated with the Web Audio API
+ * rather than an audio asset file, so there's nothing to load/fail to load.
+ */
+function playIncidentAlertBeep() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    const ctx = new AudioCtx()
+    const oscillator = ctx.createOscillator()
+    const gain = ctx.createGain()
+    oscillator.type = 'sine'
+    oscillator.frequency.value = 880
+    gain.gain.setValueAtTime(0.15, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4)
+    oscillator.connect(gain)
+    gain.connect(ctx.destination)
+    oscillator.start()
+    oscillator.stop(ctx.currentTime + 0.4)
+  } catch {
+    // Audio isn't critical — browsers that block autoplay/AudioContext
+    // without a prior user gesture just silently don't get the beep.
+  }
+}
 
 // ── Context ───────────────────────────────────────────────────────────────
 
@@ -47,13 +75,17 @@ interface DelayAlertPayload {
   stopName: string
 }
 
+// Matches ITrackingHubContext.cs's IncidentReportedPayload exactly — verified
+// live. Note this does NOT match Dashboard_Tasks.md's documented shape: no
+// routeName, no description, and the type field is literally named "type"
+// (a string, e.g. "Breakdown"), not "incidentType".
 interface IncidentReportedPayload {
   incidentId: number
   tripId: number
-  routeName: string
-  incidentType: number
-  severity: number
-  description: string | null
+  type: string
+  severity: 1 | 2 | 3 | 4 | 5
+  latitude: number | null
+  longitude: number | null
 }
 
 interface TripStartedPayload {
@@ -122,8 +154,14 @@ interface NotificationReceivedPayload {
 export function SignalRProvider({ children }: { children: ReactNode }) {
   const connectionRef = useRef<signalR.HubConnection | null>(null)
   const accessToken = useAuthStore((s) => s.accessToken)
-  const { addAlert, setSignalROffline, setPendingRequestsCount, unreadNotificationsCount, setUnreadNotificationsCount } =
-    useUiStore()
+  const {
+    addAlert,
+    setSignalROffline,
+    setPendingRequestsCount,
+    unreadNotificationsCount,
+    setUnreadNotificationsCount,
+    incrementOpenIncidents,
+  } = useUiStore()
 
   useEffect(() => {
     // Only connect when authenticated
@@ -159,11 +197,23 @@ export function SignalRProvider({ children }: { children: ReactNode }) {
     })
 
     connection.on('IncidentReported', (payload: IncidentReportedPayload) => {
+      const typeLabel = INCIDENT_TYPE_LABELS[payload.type as IncidentType] ?? payload.type
+      const toastMessage = `${typeLabel} — Severity ${payload.severity} (Trip #${payload.tripId})`
+
       addAlert({
-        title: `Incident — ${payload.routeName}`,
-        description: payload.description ?? `Severity ${payload.severity}`,
+        title: 'Incident reported',
+        description: toastMessage,
         variant: 'destructive',
       })
+      // Severity colour: ≥4 critical (error/red), 3 high (warning/amber),
+      // ≤2 low/medium (default/neutral) — sonner's built-in variant styling.
+      if (payload.severity >= 4) toast.error(toastMessage)
+      else if (payload.severity === 3) toast.warning(toastMessage)
+      else toast(toastMessage)
+
+      if (payload.severity >= 3) playIncidentAlertBeep()
+
+      incrementOpenIncidents()
       queryClient.invalidateQueries({ queryKey: ['incidents'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'summary'] })
     })

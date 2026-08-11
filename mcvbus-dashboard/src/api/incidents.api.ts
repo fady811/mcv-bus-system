@@ -19,7 +19,12 @@ export const incidentsApi = {
     return data
   },
 
-  async resolve(id: number, body: ResolveIncidentRequest): Promise<void> {
-    await apiClient.post(API.INCIDENT_RESOLVE(id), body)
+  // The backend's ResolveIncidentAsync returns IncidentSummaryDto, not
+  // IncidentDetailDto as the doc's "Response 200" claims — no busPlate on
+  // this response. Typed (and the response body no longer discarded) to
+  // match reality.
+  async resolve(id: number, body: ResolveIncidentRequest): Promise<IncidentSummary> {
+    const { data } = await apiClient.post<IncidentSummary>(API.INCIDENT_RESOLVE(id), body)
+    return data
   },
 }

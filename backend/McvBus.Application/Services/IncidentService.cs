@@ -90,9 +90,11 @@ public class IncidentService : IIncidentService
             ?? throw new NotFoundException("Incident", incident.IncidentId);
     }
 
-    public async Task<IReadOnlyList<IncidentSummaryDto>> GetIncidentsAsync(IncidentListQuery query, CancellationToken ct)
+    public async Task<PagedResult<IncidentSummaryDto>> GetIncidentsAsync(IncidentListQuery query, CancellationToken ct)
     {
         var q = _db.Incidents
+            .Include(i => i.Trip)
+                .ThenInclude(t => t.Route)
             .Include(i => i.Driver)
             .Include(i => i.Resolver)
             .AsQueryable();
@@ -103,6 +105,7 @@ public class IncidentService : IIncidentService
         if (query.From.HasValue)       q = q.Where(i => DateOnly.FromDateTime(i.ReportedAt) >= query.From.Value);
         if (query.To.HasValue)         q = q.Where(i => DateOnly.FromDateTime(i.ReportedAt) <= query.To.Value);
 
+        var totalCount = await q.CountAsync(ct);
         var page = Math.Max(1, query.Page);
         var size = Math.Clamp(query.PageSize, 1, 100);
 
@@ -112,7 +115,13 @@ public class IncidentService : IIncidentService
             .Take(size)
             .ToListAsync(ct);
 
-        return incidents.Select(MapSummary).ToList();
+        return new PagedResult<IncidentSummaryDto>
+        {
+            Items = incidents.Select(MapSummary).ToList(),
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = size,
+        };
     }
 
     public async Task<IncidentDetailDto> GetIncidentAsync(int incidentId, CancellationToken ct)
@@ -134,6 +143,8 @@ public class IncidentService : IIncidentService
         int incidentId, ResolveIncidentRequest request, int resolvedByUserId, CancellationToken ct)
     {
         var incident = await _db.Incidents
+            .Include(i => i.Trip)
+                .ThenInclude(t => t.Route)
             .Include(i => i.Driver)
             .Include(i => i.Resolver)
             .FirstOrDefaultAsync(i => i.IncidentId == incidentId, ct)
@@ -167,6 +178,8 @@ public class IncidentService : IIncidentService
     private async Task<IncidentSummaryDto?> LoadSummaryAsync(int incidentId, CancellationToken ct)
     {
         var incident = await _db.Incidents
+            .Include(i => i.Trip)
+                .ThenInclude(t => t.Route)
             .Include(i => i.Driver)
             .Include(i => i.Resolver)
             .FirstOrDefaultAsync(i => i.IncidentId == incidentId, ct);
@@ -174,7 +187,7 @@ public class IncidentService : IIncidentService
     }
 
     private static IncidentSummaryDto MapSummary(Incident i) => new(
-        i.IncidentId, i.TripId, i.DriverId, i.Driver.FullName,
+        i.IncidentId, i.TripId, i.Trip.RouteId, i.Trip.Route.RouteName, i.DriverId, i.Driver.FullName,
         i.IncidentType, i.Severity, i.Description, i.Latitude, i.Longitude,
         i.ReportedAt, i.IsResolved, i.ResolvedBy, i.Resolver?.FullName,
         i.ResolvedAt, i.ResolutionNotes

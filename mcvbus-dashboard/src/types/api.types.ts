@@ -452,6 +452,11 @@ export interface EtaResponse {
 
 // ── Incidents ──────────────────────────────────────────────────────────────
 
+// IncidentSummaryDto and IncidentDetailDto are identical on the wire except
+// Detail adds busPlate — verified against IncidentDtos.cs. The summary list
+// endpoint already returns latitude/longitude/resolvedBy/etc, not just the
+// detail endpoint, despite what the doc's "Response 200" shape for GET
+// /incidents implies.
 export interface IncidentSummary {
   incidentId: number
   tripId: number
@@ -462,18 +467,18 @@ export interface IncidentSummary {
   incidentType: IncidentType
   severity: 1 | 2 | 3 | 4 | 5
   description: string | null
-  reportedAt: string
-  isResolved: boolean
-}
-
-export interface IncidentDetail extends IncidentSummary {
-  busPlate: string
   latitude: number | null
   longitude: number | null
+  reportedAt: string
+  isResolved: boolean
   resolvedBy: number | null
   resolvedByName: string | null
   resolvedAt: string | null
   resolutionNotes: string | null
+}
+
+export interface IncidentDetail extends IncidentSummary {
+  busPlate: string
 }
 
 export interface CreateIncidentRequest {

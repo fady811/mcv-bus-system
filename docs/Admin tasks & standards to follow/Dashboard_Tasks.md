@@ -540,57 +540,35 @@
 
 ---
 
-## Phase 7 — Incidents (`/incidents`)
+## Phase 7 — Incidents (`/incidents`) ✅
 
 **Permission:** `HandleIncidents`
 
 ### API Calls
 
-- [ ] `GET /incidents?isResolved=false&severity=&from=&to=&routeId=&page=&pageSize=25` — incident list
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Query:** `isResolved?: bool`, `severity?: byte` (1–5), `from?: DateOnly`, `to?: DateOnly`, `routeId?: int`, `page: int`, `pageSize: int`
-  - **Response 200:** paginated `IncidentSummaryDto` list
-  - **Use:** Populate `PagedTable`. Severity chips: 1 = green "Low", 2 = yellow "Medium", 3 = orange "High", 4 = red "Critical", 5 = dark red "Critical". Unresolved High/Critical rows get pulsing red left border.
-  - **Side effects:** None
+- [x] `GET /incidents?isResolved=false&severity=&from=&to=&routeId=&page=&pageSize=25` — incident list — **fixed two live backend bugs**: (1) same pagination bug as every other list endpoint through Phase 6 — `GetIncidentsAsync` computed `Skip`/`Take` but returned a bare list, never `PagedResult`; fixed. (2) `IncidentSummaryDto` had no `routeId`/`routeName` at all — the doc's own PagedTable needs a Route column and this DTO simply couldn't supply it; added both fields + the missing `Trip`→`Route` `.Include()`.
 
-- [ ] `GET /incidents/{id}` — detail in drawer
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Response 200:** `{ incidentId, tripId, busPlate, routeId, routeName, driverId, driverName, incidentType, severity, description, latitude, longitude, reportedAt, isResolved, resolvedBy, resolvedByName, resolvedAt, resolutionNotes }`
-  - **Use:** Populate `IncidentDetailDrawer`. Show map pin at `latitude/longitude`. Show resolution section if resolved.
-  - **Errors:**
-    - `404 NOT_FOUND` → "Incident not found"
-  - **Side effects:** None
+- [x] `GET /incidents/{id}` — detail in drawer
 
-- [ ] `POST /incidents/{id}/resolve` — mark resolved
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Request:** `{ resolutionNotes: string ✱ }`
-  - **Response 200:** updated `IncidentDetailDto` with `isResolved: true`, `resolvedBy`, `resolvedAt`, `resolutionNotes`
-  - **Errors:**
-    - `404 NOT_FOUND` → "Incident not found"
-    - `409 CONFLICT` → "This incident has already been resolved" — show inline in modal
-    - `422 VALIDATION_ERROR` → "Resolution notes are required" (or too short)
-  - **Side effects:** Toast "Incident resolved" · Invalidate incidents query · Decrement `openIncidents` in `uiStore` · Close resolve modal
+- [x] `POST /incidents/{id}/resolve` — mark resolved — the live response is actually `IncidentSummaryDto` (no `busPlate`), not `IncidentDetailDto` as documented — `incidentsApi.resolve()` typed and returns it correctly now instead of discarding the body. Also: an empty/short resolution note returns `400`, not the documented `422` — harmless in practice since the client-side zod schema already blocks submission below 10 characters, but the exact status code differs from the doc.
 
-- [ ] `POST /trips/{id}/replace` — dispatch backup bus (also in Phase 5)
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Request:** `{ busId: int ✱, driverId: int ✱, reason: string ✱, incidentId: int ✱ }`
-  - **Use:** Called from the incident detail drawer when dispatching a replacement bus. The `incidentId` links the replacement trip to this incident.
-  - *(see Phase 5 for full details)*
+- [x] `POST /trips/{id}/replace` — dispatch backup bus (also in Phase 5) — reused Phase 5's `ReplaceBusModal` component as-is via its `presetIncidentId` prop, built for exactly this call site
 
 ### SignalR Events
 
-- [ ] `IncidentReported` → prepend to list + toast with severity colour + audio alert if severity ≥ 3
-  - **Payload:** `{ incidentId, tripId, routeName, incidentType, severity, description }`
+- [x] `IncidentReported` → prepend to list + toast with severity colour + audio alert if severity ≥ 3 — **fixed a real payload mismatch**: the live payload (`ITrackingHubContext.cs`) is `{ incidentId, tripId, type, severity, latitude, longitude }` — no `routeName`, no `description`, and the type field is literally named `type` not `incidentType`. The frontend interface previously assumed the documented (wrong) shape, so `payload.routeName`/`payload.description` were always `undefined`. Rewrote the handler to use only real fields, added a severity-coloured `sonner` toast (error/warning/default by tier) and a Web-Audio-generated beep for severity ≥ 3 (no audio asset needed), and wired `incrementOpenIncidents()` which nothing did before.
 
 ### Screen Components
 
-- [ ] `PagedTable` — columns: Time, Route, Trip (link), Type (badge), Severity (colour chip), Status (Open/Resolved), Actions (View / Resolve)
-- [ ] `SeverityFilter` — pill buttons: All | Low | Medium | High | Critical
-- [ ] `IsResolvedToggle` — "Open only" (default) / "Show all"
-- [ ] Unresolved Critical/High rows → pulsing red left border
-- [ ] `IncidentDetailDrawer` — right slide-over: map with pin at incident location, incident description, trip + route + driver info, resolution form (if unresolved), "Dispatch Backup Bus" CTA button (opens `ReplaceBusModal`)
-- [ ] `ResolveModal` — resolution notes text area (required, min length). 409 already-resolved shown inline.
-- [ ] `ReplaceBusModal` — bus picker (from `GET /buses/available?at=now`), driver picker (from `GET /users?role=Driver&isActive=true`), reason text, `incidentId` auto-filled from current incident
+- [x] `PagedTable` — columns: Time, Route, Trip (link), Type (badge), Severity (colour chip), Status (Open/Resolved), Actions (View / Resolve)
+- [x] `SeverityFilter` — pill buttons: All | Low | Medium | High | Critical — note: `GET /incidents` takes one `severity` value, not a set, so the "Critical" pill filters to severity 4 specifically; severity 5 (same "Critical" label, darker shade) is still visible under "All"
+- [x] `IsResolvedToggle` — "Open only" (default) / "Show all"
+- [x] Unresolved Critical/High rows → pulsing red left border — added an optional `getRowClassName` prop to the shared `PagedTable` for this (backward compatible, no other caller affected)
+- [x] `IncidentDetailDrawer` — right slide-over: map with pin at incident location, incident description, trip + route + driver info, resolution form (if unresolved — links to `ResolveModal` rather than duplicating the form inline), "Dispatch Backup Bus" CTA button (opens `ReplaceBusModal`)
+- [x] `ResolveModal` — resolution notes text area (required, min length). 409 already-resolved shown inline.
+- [x] `ReplaceBusModal` — reused from Phase 5 unchanged
+
+Also fixed while here, not scoped to Incidents specifically: `StatusChip`'s severity colour/label scheme only had 3 buckets with a generic "Severity N" label — rewritten to the 5-tier Low/Medium/High/Critical/Critical scheme this phase (and Phase 8's reports) actually need. `IncidentType` fixed to a string union (8 for 8 enums checked now share the wire-format bug). Added the missing `HandleIncidents` router guard on `/incidents` — like `/requests` before this phase, it had none.
 
 ---
 
