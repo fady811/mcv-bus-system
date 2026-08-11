@@ -1,12 +1,12 @@
 // The backend's Domain/Enums are numeric (byte/int) in C#, but a global
 // JsonStringEnumConverter (McvBus.Api Program.cs) serializes ALL of them by
-// NAME on the wire — confirmed for TripStatus and BusStatus so far. Model
-// each as a string-union const object (not a TS numeric enum) so the value
-// actually matches what the API sends/expects. IncidentType, RequestType,
-// RequestStatus, NotificationType, AbsenceReason, and AttendanceStatus below
-// are still TS numeric enums and have NOT been verified against a live
-// endpoint yet — fix them the same way when their phase is implemented,
-// don't assume the numeric values below are correct on the wire.
+// NAME on the wire — confirmed for TripStatus, BusStatus, and AttendanceStatus
+// so far. Model each as a string-union const object (not a TS numeric enum)
+// so the value actually matches what the API sends/expects. IncidentType,
+// RequestType, RequestStatus, NotificationType, and AbsenceReason below are
+// still TS numeric enums and have NOT been verified against a live endpoint
+// yet — fix them the same way when their phase is implemented, don't assume
+// the numeric values below are correct on the wire.
 
 export const TripStatus = {
   Scheduled: 'Scheduled',
@@ -61,12 +61,13 @@ export enum AbsenceReason {
   Other = 3,
 }
 
-export enum AttendanceStatus {
-  Unknown = 0,
-  Present = 1,
-  Absent = 2,
-  NotifiedAbsence = 3,
-}
+export const AttendanceStatus = {
+  Unknown: 'Unknown',
+  Present: 'Present',
+  Absent: 'Absent',
+  NotifiedAbsence: 'NotifiedAbsence',
+} as const
+export type AttendanceStatus = (typeof AttendanceStatus)[keyof typeof AttendanceStatus]
 
 // ── Display label maps ──────────────────────────────────────────────────────
 // as const so TypeScript treats values as literal strings, not just string

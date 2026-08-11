@@ -144,10 +144,16 @@ public class TripsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> StartTrip(int id, [FromBody] StartTripRequest request, CancellationToken ct)
     {
-        // Hard Rule 5: ownership check separate from permission check
+        // Hard Rule 5: ownership check separate from permission check.
+        // SuperAdmin bypasses every permission check elsewhere in this API
+        // (see PermissionAuthorizationHandler) — this hand-rolled check needs
+        // the same bypass, or a SuperAdmin with no explicit ScheduleTrips
+        // claim gets 403'd here despite [RequirePermission] passing them
+        // everywhere else.
+        var isSuperAdmin = _currentUser.Role == RoleName.SuperAdmin;
         var hasSchedulePerm = User.HasClaim("perm", PermissionKeys.ScheduleTrips);
         var isDriver = _currentUser.Role == RoleName.Driver;
-        if (!hasSchedulePerm && !isDriver)
+        if (!isSuperAdmin && !hasSchedulePerm && !isDriver)
             return Forbid();
 
         var idempotencyKey = Request.Headers["Idempotency-Key"].FirstOrDefault();
@@ -161,9 +167,10 @@ public class TripsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> EndTrip(int id, [FromBody] EndTripRequest request, CancellationToken ct)
     {
+        var isSuperAdmin = _currentUser.Role == RoleName.SuperAdmin;
         var hasSchedulePerm = User.HasClaim("perm", PermissionKeys.ScheduleTrips);
         var isDriver = _currentUser.Role == RoleName.Driver;
-        if (!hasSchedulePerm && !isDriver)
+        if (!isSuperAdmin && !hasSchedulePerm && !isDriver)
             return Forbid();
 
         var result = await _trips.EndTripAsync(id, request, _currentUser.UserId, ct);
@@ -224,9 +231,10 @@ public class TripsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetTripAttendance(int id, CancellationToken ct)
     {
+        var isSuperAdmin = _currentUser.Role == RoleName.SuperAdmin;
         var hasViewReports = _currentUser.Permissions.Contains(PermissionKeys.ViewReports);
         var isDriver = _currentUser.Role == RoleName.Driver;
-        if (!hasViewReports && !isDriver)
+        if (!isSuperAdmin && !hasViewReports && !isDriver)
             return Forbid();
 
         var result = await _ratings.GetTripAttendanceAsync(id, ct);
@@ -240,9 +248,10 @@ public class TripsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateAttendance(int id, [FromBody] UpdateAttendanceRequest request, CancellationToken ct)
     {
+        var isSuperAdmin = _currentUser.Role == RoleName.SuperAdmin;
         var hasSchedulePerm = _currentUser.Permissions.Contains(PermissionKeys.ScheduleTrips);
         var isDriver = _currentUser.Role == RoleName.Driver;
-        if (!hasSchedulePerm && !isDriver)
+        if (!isSuperAdmin && !hasSchedulePerm && !isDriver)
             return Forbid();
 
         await _ratings.UpdateAttendanceAsync(id, request, _currentUser.UserId, isDriver, ct);

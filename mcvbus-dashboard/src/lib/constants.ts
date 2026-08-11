@@ -56,9 +56,16 @@ export const API = {
   TRIP_FORCE_END: (id: number) => `/trips/${id}/force-end`,
   TRIP_ATTENDANCE: (id: number) => `/trips/${id}/attendance`,
   TRIP_RATINGS: (id: number) => `/trips/${id}/ratings`,
+  TRIP_LOCATIONS: (id: number) => `/trips/${id}/locations`,
+  TRIP_LOCATION_LATEST: (id: number) => `/trips/${id}/location/latest`,
+  // NOT yet implemented on the backend (confirmed against TripsController —
+  // no /arrivals or /eta route exists) — matches Dashboard_Tasks.md's own
+  // "⚠ backend Phase 7 — not yet available" flag on these two. Kept as
+  // placeholders so Phase 7 frontend work doesn't need new constants; the
+  // shapes below are best-guess from the doc and unverified against a real
+  // response, unlike everything else in this object.
   TRIP_STOPS: (id: number) => `/trips/${id}/stops`,
   TRIP_ETA: (id: number, stopId: number) => `/trips/${id}/eta/${stopId}`,
-  TRIPS_LIVE: '/trips/live',       // individual trip live data
   TRACKING_LIVE: '/tracking/live', // admin map feed — all active trips
 
   // Incidents

@@ -453,130 +453,60 @@
 
 ---
 
-## Phase 5 — Trip Detail (`/trips/:id`)
+## Phase 5 — Trip Detail (`/trips/:id`) ✅
 
 **Permission:** `ViewLiveMap`
 
 ### API Calls
 
-- [ ] `GET /trips/{id}` — header info
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Response 200:** `{ tripId, routeId, routeName, busId, busPlate, driverId, driverName, tripDate, scheduledStart, actualStart, actualEnd, status, replacedTripId, rowVersion }`
-  - **Use:** Populate `TripHeaderCard`. Cache `rowVersion` via `useRowVersion`. If `replacedTripId` is not null, show link to the replacement trip.
-  - **Errors:**
-    - `404 NOT_FOUND` → show "Trip not found" page
-  - **Side effects:** Cache `rowVersion`
+- [x] `GET /trips/{id}` — header info — populates `TripHeaderCard`; rowVersion is threaded via the full `trip` object into `EditTripModal`/`ForceEndModal` (same pattern as Phase 4) rather than the separate `useRowVersion` cache, since neither modal needs a second source of truth for it
 
-- [ ] `GET /trips/{id}/arrivals` — stop timeline *(⚠ backend Phase 7 — not yet available)*
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Response 200:** `[{ stopId, stopName, stopOrder, scheduledTime, enteredGeofenceAt, arrivedAt, leftAt, dwellSeconds, delayMinutes }]`
-  - **Use:** Populate `StopTimeline` stepper. Green check = arrived, grey = pending, amber = overdue (delay > threshold). Show `delayMinutes` as "+X min" (red) or "-X min" (green, early).
-  - **Side effects:** None
+- [ ] `GET /trips/{id}/arrivals` — stop timeline *(⚠ backend Phase 7 — not yet available)* — confirmed: no `/arrivals` route exists on `TripsController`. `StopTimeline` renders an honest "coming soon" placeholder instead of calling an endpoint that would just 404.
 
-- [ ] `GET /trips/{id}/eta?stopId=` — ETA for a stop *(⚠ backend Phase 7 — not yet available)*
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Query:** `stopId: int`
-  - **Response 200:** `{ etaMinutes, confidence, basedOnSamples, source }`
-  - **Use:** Show ETA next to the stop in the timeline. Click a pending stop to see its ETA.
-  - **Side effects:** None
+- [ ] `GET /trips/{id}/eta?stopId=` — ETA for a stop *(⚠ backend Phase 7 — not yet available)* — confirmed: no `/eta` route exists either. Also note for whenever this ships: the live `EtaUpdated` SignalR payload has no `source` field despite this doc's response shape listing one (see `ITrackingHubContext.cs`) — the REST response may differ too.
 
-- [ ] `GET /trips/{id}/locations?simplify=true` — GPS trail polyline
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Query:** `from?: DateTime`, `to?: DateTime`, `simplify?: bool` (default true for map display)
-  - **Response 200:** `[{ locationId, clientPointId, latitude, longitude, speed, heading, accuracyMeters, batteryLevel, recordedAt }]`
-  - **Use:** Draw polyline on the trip map from the GPS trail. Use `simplify=true` to reduce points for rendering performance.
-  - **Side effects:** Draw polyline on map
+- [x] `GET /trips/{id}/locations?simplify=true` — GPS trail polyline
 
-- [ ] `GET /trips/{id}/location/latest` — on SignalR reconnect only
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Response 200:** single `TripLocationDto` or `null`
-  - **Use:** Called only on SignalR reconnect to fill the gap. Update bus marker to the latest position.
-  - **Side effects:** Update bus marker position
+- [x] `GET /trips/{id}/location/latest` — client call implemented (`tripsApi.getLatestLocation`); not yet wired to a reconnect handler (`onreconnected` in `SignalRProvider` doesn't call it per-trip). Also: live response is `204 No Content` with an empty body when no location exists, not `200` + `null` as documented here.
 
-- [ ] `GET /trips/{id}/attendance` — attendance table
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Permission:** `ViewReports`
-  - **Response 200:** `[{ userId, userName, status }]` — status: `Unknown`, `Present`, `Absent`, `NotifiedAbsence`
-  - **Use:** Populate `AttendanceTable`. Status chips: Present = green, Absent = red, NotifiedAbsence = blue, Unknown = grey.
-  - **Side effects:** None
+- [x] `GET /trips/{id}/attendance` — attendance table — **found and fixed a live bug**: this endpoint hand-rolls its own permission check (`_currentUser.Permissions.Contains(...)`) instead of using `[RequirePermission]`, so it never got the SuperAdmin bypass and 403'd our SuperAdmin test account. `StartTrip`/`EndTrip` had the identical bug (same file, same pattern) — fixed all four in `TripsController.cs`.
 
-- [ ] `PUT /trips/{id}/attendance` — admin edit attendance
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Permission:** `ScheduleTrips`
-  - **Request:** `{ records: [{ userId: int ✱, status: string ✱ }] }` — status: `"Present"`, `"Absent"`, `"NotifiedAbsence"`
-  - **Response:** `204 No Content`
-  - **Use:** Editable attendance table for admins. Cannot overwrite `NotifiedAbsence` with `Absent`.
-  - **Errors:**
-    - `400 BAD_REQUEST` → "Invalid user IDs or status values"
-    - `403 FORBIDDEN` → missing `ScheduleTrips` permission
-    - `404 NOT_FOUND` → "Trip not found"
-  - **Side effects:** Toast "Attendance updated" · Invalidate attendance query
+- [x] `PUT /trips/{id}/attendance` — admin edit attendance
 
-- [ ] `GET /trips/{id}/ratings` — ratings panel
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Permission:** `ViewReports`
-  - **Response 200:** `{ averageTripRating, averageDriverRating, totalRatings, comments: [{ userId, tripRating, driverRating, comment, createdAt }] }`
-  - **Use:** Populate `RatingsPanel`. Show averages with star icons. Show individual comments in a scrollable list.
-  - **Side effects:** None
+- [x] `GET /trips/{id}/ratings` — ratings panel — the distribution bar chart is computed client-side from the fetched `comments[]` (bucketed by star rating); `TripRatingsDto` itself has no server-side distribution field, only the separate driver rating-summary endpoint (Phase 8) does
 
-- [ ] `PUT /trips/{id}` — edit scheduled trip
-  - **Headers:** `Authorization: Bearer <accessToken>`, `If-Match: "<rowVersion>"` ✱
-  - **Permission:** `ScheduleTrips`
-  - *(see Phase 4 for full details)*
-  - **Side effects:** Toast "Trip updated" · Invalidate trip detail query · Close modal
+- [x] `PUT /trips/{id}` — edit scheduled trip — reuses Phase 4's `EditTripModal` as-is
 
-- [ ] `POST /trips/{id}/force-end` — force-end stale/in-progress trip
-  - **Permission:** `ScheduleTrips`
-  - *(see Phase 4 for full details)*
+- [x] `POST /trips/{id}/force-end` — force-end stale/in-progress trip — reuses Phase 4's `ForceEndModal` as-is
 
-- [ ] `POST /trips/{id}/replace` — dispatch backup bus
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Permission:** `HandleIncidents`
-  - **Request:** `{ busId: int ✱, driverId: int ✱, reason: string ✱, incidentId?: int }`
-  - **Response 201:** new `TripDetailDto` (the replacement trip) with `replacedTripId` set
-  - **Use:** Show success banner with link to the new replacement trip. The original trip is cancelled.
-  - **Errors:**
-    - `404 NOT_FOUND` → "Original trip not found"
-    - `409 CONFLICT` → "Original trip is not in a replaceable state" (must be InProgress or Stale)
-  - **Side effects:** Toast "Replacement trip created" · Navigate to new trip detail · Invalidate trips queries
+- [x] `POST /trips/{id}/replace` — dispatch backup bus
 
-- [ ] `POST /trips/{id}/end` — admin-initiated end
-  - **Headers:** `Authorization: Bearer <accessToken>`, `Idempotency-Key: <uuid>` ✱
-  - **Permission:** `ScheduleTrips`
-  - **Request:** `{ latitude: decimal ✱, longitude: decimal ✱, endedAt: DateTimeOffset ✱ }`
-  - **Response 200:** updated `TripDetailDto` with `status: "Completed"`
-  - **Errors:**
-    - `403 FORBIDDEN` → "Missing ScheduleTrips permission"
-    - `409 CONFLICT` → "Trip is not in InProgress status"
-  - **Side effects:** Toast "Trip ended" · Invalidate trip queries
+- [x] `POST /trips/{id}/end` — admin-initiated end — client call implemented (`tripsApi.endTrip`) but no dedicated UI trigger, matching this phase's own Screen Components list (no "End Trip" button/modal is called for — it needs lat/lng, which doesn't fit a desktop admin action naturally). Also: the live backend doesn't actually read/enforce the documented `Idempotency-Key` header; sent anyway per the established client convention.
 
 ### SignalR Events (subscribe on mount, unsubscribe on unmount)
 
-- [ ] `SubscribeToTrip(tripId)` on mount
-- [ ] `UnsubscribeFromTrip(tripId)` on unmount
-- [ ] `LocationUpdated` → update map marker position (direct state, no fetch)
-  - **Payload:** `{ tripId, latitude, longitude, speed, heading, recordedAt }`
-- [ ] `StopArrived` → invalidate arrivals query → green checkmark on timeline
-  - **Payload:** `{ tripId, stopId, arrivedAt, delayMinutes }`
-- [ ] `EtaUpdated` → `setQueryData` for instant update
-  - **Payload:** `{ tripId, stopId, etaMinutes, confidence, source }`
-- [ ] `TripEnded` → show completion banner
-  - **Payload:** `{ tripId, actualEnd }`
-- [ ] `TripReplaced` → show replacement banner with link to new trip
-  - **Payload:** `{ originalTripId, newTripId, reason }`
-- [ ] `TripStale` → show amber stale warning banner
-  - **Payload:** `{ tripId, lastSeenAt }`
+- [x] `SubscribeToTrip(tripId)` on mount
+- [x] `UnsubscribeFromTrip(tripId)` on unmount
+- [x] `LocationUpdated` → update map marker position (direct state, no fetch)
+  - **Payload:** `{ tripId, latitude, longitude, speed, heading, recordedAt }` — verified against `LocationUpdatedPayload` in `ITrackingHubContext.cs`, matches
+- [x] `StopArrived` → invalidate arrivals query → green checkmark on timeline — handler registered and invalidates `['trips', id, 'arrivals']`, but nothing subscribes to that query key yet (see `StopTimeline` note above); wired ahead of the backend so Phase 7 only needs to add the query
+- [x] `EtaUpdated` → `setQueryData` for instant update — same as above; invalidates rather than `setQueryData` since there's no query yet to patch
+- [x] `TripEnded` → show completion banner
+  - **Payload:** `{ tripId, actualEnd }` — backend also sends `totalDelayMinutes`, unused here
+- [x] `TripReplaced` → show replacement banner with link to new trip
+- [x] `TripStale` → show amber stale warning banner
+  - **Payload:** `{ tripId, lastSeenAt }` — backend also sends `routeName`/`silentMinutes`, unused here
 
 ### Screen Components
 
-- [ ] `TripMap` — animated marker with `LivePulseRing`, GPS trail polyline, stop markers with geofence circles (radius from route stops)
-- [ ] `StopTimeline` — vertical stepper: scheduled time, actual arrival, dwell time, delay badge (green/arrived, grey/pending, amber/overdue)
-- [ ] `TripHeaderCard` — driver, bus plate, route, status chip (large), delay badge (±N min)
-- [ ] `AttendanceTable` — employee name + attendance status chip. Editable if user has `ScheduleTrips` permission → inline status dropdown per row + "Save" button → `PUT /trips/{id}/attendance`
-- [ ] `RatingsPanel` — avg trip + driver rating (stars), distribution bar chart, scrollable comments
-- [ ] `ForceEndModal` — reason text (required) + actual end datetime
-- [ ] `ReplaceBusModal` — bus picker from `GET /buses/available?at=now`, driver picker from `GET /users?role=Driver&isActive=true`, reason text, optional `incidentId` autocomplete from `GET /incidents?isResolved=false`
-- [ ] `EditTripModal` — concurrency conflict shows field-level diff (from 409 response)
+- [x] `TripMap` — animated marker with `LivePulseRing`, GPS trail polyline, stop markers with geofence circles (radius from route stops)
+- [ ] `StopTimeline` — placeholder only ("coming soon" card) — see the `GET /trips/{id}/arrivals` note above; the real stepper needs Phase 7's backend
+- [x] `TripHeaderCard` — driver, bus plate, route, status chip (large), delay badge (±N min)
+- [x] `AttendanceTable` — employee name + attendance status chip. Editable if user has `ScheduleTrips` permission → inline status dropdown per row + "Save" button → `PUT /trips/{id}/attendance`
+- [x] `RatingsPanel` — avg trip + driver rating (stars), distribution bar chart, scrollable comments
+- [x] `ForceEndModal` — reused from Phase 4 as-is
+- [x] `ReplaceBusModal` — bus picker from `GET /buses/available?at=now`, driver picker from `GET /users?role=Driver&isActive=true`, reason text, `incidentId` select from `GET /incidents?isResolved=false` (plain `<select>`, not a search-as-you-type autocomplete — no combobox primitive in the UI kit yet)
+- [x] `EditTripModal` — reused from Phase 4 as-is; concurrency conflict field-level diff already handled there
 
 ---
 
