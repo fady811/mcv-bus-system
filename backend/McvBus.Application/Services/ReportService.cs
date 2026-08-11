@@ -241,7 +241,7 @@ public class ReportService : IReportService
 
     // ── Audit logs ────────────────────────────────────────────────────────────
 
-    public async Task<IReadOnlyList<AuditLogDto>> GetAuditLogsAsync(
+    public async Task<PagedResult<AuditLogDto>> GetAuditLogsAsync(
         AuditLogQuery query, CancellationToken ct)
     {
         var q = _db.AuditLogs.Include(a => a.Actor).AsQueryable();
@@ -254,9 +254,12 @@ public class ReportService : IReportService
         if (query.To.HasValue)       q = q.Where(a => a.CreatedAt <= query.To.Value);
 
         int pageSize = Math.Clamp(query.PageSize, 1, 200);
-        int skip = (Math.Max(query.Page, 1) - 1) * pageSize;
+        int page = Math.Max(query.Page, 1);
+        int skip = (page - 1) * pageSize;
 
-        return await q
+        int totalCount = await q.CountAsync(ct);
+
+        var items = await q
             .OrderByDescending(a => a.CreatedAt)
             .Skip(skip)
             .Take(pageSize)
@@ -272,6 +275,14 @@ public class ReportService : IReportService
                 a.IpAddress,
                 a.CreatedAt))
             .ToListAsync(ct);
+
+        return new PagedResult<AuditLogDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize,
+        };
     }
 
     // ── Settings ──────────────────────────────────────────────────────────────

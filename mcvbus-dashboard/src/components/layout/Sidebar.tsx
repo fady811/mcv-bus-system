@@ -66,9 +66,18 @@ export function Sidebar() {
   )
 
   const systemNav: NavItem[] = [
-    { label: 'Audit Logs', to: '/audit-logs', icon: ScrollText, superAdminOnly: true },
+    // Gated by ViewAuditLogs on the backend (AuditLogsController.cs), not
+    // SuperAdmin-only — an Admin granted the permission should see this.
+    { label: 'Audit Logs', to: '/audit-logs', icon: ScrollText, permissionKeys: [PERMISSIONS.ViewAuditLogs] },
+    // GET/PUT /settings really are [Authorize(Policy = "Role:SuperAdmin")] —
+    // this one stays role-gated.
     { label: 'Settings',   to: '/settings',   icon: Settings,   superAdminOnly: true },
   ]
+  const visibleSystemItems = systemNav.filter(
+    (item) =>
+      (!item.permissionKeys || item.permissionKeys.some(can)) &&
+      (!item.superAdminOnly || isSuperAdmin()),
+  )
 
   function NavItemLink({ item }: { item: NavItem }) {
     if (item.permissionKeys && !item.permissionKeys.some(can)) return null
@@ -162,8 +171,8 @@ export function Sidebar() {
           </div>
         )}
 
-        {/* System — SuperAdmin only */}
-        {isSuperAdmin() && (
+        {/* System — Audit Logs (ViewAuditLogs) + Settings (SuperAdmin only) */}
+        {visibleSystemItems.length > 0 && (
           <div className="mt-4">
             <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
               System

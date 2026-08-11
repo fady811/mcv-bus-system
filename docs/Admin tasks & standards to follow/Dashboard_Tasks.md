@@ -778,32 +778,41 @@ Also fixed while here, not scoped to Incidents specifically: `StatusChip`'s seve
 
 ---
 
-## Phase 10 — Settings (`/settings`)
+## Phase 10 — Settings (`/settings`) ✅
 
-**Permission:** SuperAdmin only
+**Permission:** SuperAdmin only — confirmed: both `GET` and `PUT /settings` carry `[Authorize(Policy = "Role:SuperAdmin")]` in `SettingsController.cs`.
+
+> **Validation is looser than the doc's table.** `UpdateSettingsRequestValidator`
+> (FluentValidation) only enforces `> 0` on every field — there is no 100–2000
+> range check on `defaultGeofenceRadius` and no `≥ 5` floor on
+> `locationIntervalSeconds`/`etaCacheSeconds` server-side. A validation failure
+> comes back as `422 VALIDATION_FAILED` (this codebase's standard shape), not
+> `400 BAD_REQUEST` as documented. The frontend enforces the doc's stricter
+> per-field ranges client-side (disabling Save when out of range) since the
+> backend won't catch them.
 
 ### API Calls
 
-- [ ] `GET /settings` — load current system settings
+- [x] `GET /settings` — load current system settings
   - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Response 200:** `{ delayAlertThresholdMinutes, defaultGeofenceRadius, locationIntervalSeconds, ratingWindowHours, etaCacheSeconds }`
+  - **Response 200:** `{ delayAlertThresholdMinutes, defaultGeofenceRadius, locationIntervalSeconds, ratingWindowHours, etaCacheSeconds }` — matches `SettingsDto` exactly
   - **Use:** Populate form fields with current values.
   - **Side effects:** None
 
-- [ ] `PUT /settings` — save settings (all fields optional — omit to keep current value)
+- [x] `PUT /settings` — save settings (all fields optional — omit to keep current value)
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ delayAlertThresholdMinutes?: int, defaultGeofenceRadius?: int, locationIntervalSeconds?: int, ratingWindowHours?: int, etaCacheSeconds?: int }`
-  - **Response 200:** updated `SettingsDto`
+  - **Response 200:** updated `SettingsDto` (the controller re-fetches after applying the partial update)
   - **Errors:**
-    - `400 BAD_REQUEST` → "Invalid value" (e.g. negative number)
+    - `422 VALIDATION_FAILED` → "must be greater than 0" — not `400 BAD_REQUEST` as documented (see phase note)
   - **Side effects:** Toast "Settings saved" · Optimistic update → rollback on error
 
 ### Screen Components
 
-- [ ] `SettingsForm` — React Hook Form + Zod; number inputs with validation per setting
-- [ ] Save per section (not global save)
-- [ ] Optimistic update → rollback on error
-- [ ] `accessTokenMinutes` shown as read-only info (changing requires redeploy)
+- [x] `SettingsForm` — number inputs with validation per setting; plain controlled inputs rather than React Hook Form + Zod, since each field saves independently as its own mutation rather than one form submit
+- [x] Save per section (not global save) — one Save button per `GlassCard`, only enabled when that field is dirty and within range
+- [x] Optimistic update → rollback on error via `queryClient.setQueryData(['settings'], ...)`
+- [x] `accessTokenMinutes` shown as read-only info (changing requires redeploy)
 
 | Setting | Input Type | Validation |
 |---|---|---|
@@ -815,25 +824,38 @@ Also fixed while here, not scoped to Incidents specifically: `StatusChip`'s seve
 
 ---
 
-## Phase 11 — Audit Logs (`/audit-logs`)
+## Phase 11 — Audit Logs (`/audit-logs`) ✅
 
-**Permission:** `ViewAuditLogs`
+**Permission:** `ViewAuditLogs` — confirmed against `[RequirePermission(PermissionKeys.ViewAuditLogs)]` on `AuditLogsController.cs`. The router guard and sidebar nav item previously required the **SuperAdmin role**, which is stricter than the backend actually enforces; both fixed to gate on the `ViewAuditLogs` permission instead so an Admin granted just that permission can get in.
+
+> **Backend gap fixed this phase:** `GetAuditLogsAsync` computed `Skip`/`Take`
+> internally (and `AuditLogQuery` already carried `Page`/`PageSize`) but
+> returned a bare `IReadOnlyList<AuditLogDto>` instead of a `PagedResult<T>` —
+> the same pagination-envelope bug found in Stops/Routes/Buses/Requests/
+> Incidents in earlier phases. Fixed end-to-end (interface → service) to wrap
+> in `PagedResult<AuditLogDto>` with a real `TotalCount` from `CountAsync`.
+>
+> **Entity values differ from the doc.** The real values written by
+> `AuditSaveChangesInterceptor` are the EF Core CLR type names: `User`,
+> `Permission`, `Route`, `Stop`, `Bus`, `Trip`, `SystemSettings` — not the
+> doc's `Settings` (the actual value is `SystemSettings`), and the doc omits
+> `Permission` entirely. The entity filter dropdown uses the real 7 values.
 
 ### API Calls
 
-- [ ] `GET /audit-logs?userId=&entity=&entityId=&action=&from=&to=&page=&pageSize=50` — audit trail
+- [x] `GET /audit-logs?userId=&entity=&entityId=&action=&from=&to=&page=&pageSize=50` — audit trail
   - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Query:** `userId?: int` (filter by acting user), `entity?: string` (e.g. `User`, `Trip`, `Bus`, `Route`, `Stop`, `Settings`), `entityId?: string`, `action?: string` (`Create`, `Update`, `Delete`), `from?: DateTime`, `to?: DateTime`, `page: int`, `pageSize: int` (default 50)
-  - **Response 200:** `{ items: [{ id, userId, userName, action, entity, entityId, oldValues (JSON string), newValues (JSON string), ipAddress, createdAt }], page, pageSize, totalCount, totalPages }`
+  - **Query:** `userId?: int` (filter by acting user), `entity?: string` (`User`, `Permission`, `Route`, `Stop`, `Bus`, `Trip`, `SystemSettings`), `entityId?: string`, `action?: string` (`Create`, `Update`, `Delete`), `from?: DateTime`, `to?: DateTime`, `page: int`, `pageSize: int` (default 50)
+  - **Response 200:** `{ items: [{ id, userId, userName, action, entity, entityId, oldValues (JSON string), newValues (JSON string), ipAddress, createdAt }], page, pageSize, totalCount, totalPages }` — was a bare array before this phase's backend fix (see note above)
   - **Use:** Populate `PagedTable`. `oldValues` and `newValues` are JSON strings — parse and show in `AuditDiffViewer`.
   - **Side effects:** None — read-only view
 
 ### Screen Components
 
-- [ ] `PagedTable` — columns: Timestamp, User, Action (badge: Create = green, Update = blue, Delete = red), Entity, Entity ID, IP Address
-- [ ] `AuditDiffViewer` — expandable row or side drawer; parse `oldValues` and `newValues` JSON; two-column diff view (red = removed, green = added, grey = unchanged); truncate at 10 keys + "Show more"
-- [ ] Filter panel: user search autocomplete, entity type selector, action filter (Create / Update / Delete), date range picker
-- [ ] Read-only — no actions on rows
+- [x] `PagedTable` — columns: Timestamp, User, Action (badge: Create = green, Update = blue, Delete = red), Entity, Entity ID, IP Address
+- [x] `AuditDiffViewer` — side drawer (`Sheet`); parses `oldValues`/`newValues` JSON into a keyed union diff (added/removed/changed/unchanged); two-column Before/After view (red = removed, green = added, amber = changed, grey = unchanged); truncated at 10 rows + "Show more"
+- [x] Filter panel: user search autocomplete (reuses the `usersApi.list({search})` pattern from Phase 8's driver lookup), entity type selector, action filter (Create / Update / Delete), date range picker (reuses Phase 8's `DateRangePicker`)
+- [x] Read-only — no actions on rows besides the diff-view trigger
 
 ---
 

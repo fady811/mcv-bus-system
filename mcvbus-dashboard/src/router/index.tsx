@@ -190,7 +190,10 @@ const router = createBrowserRouter(
             },
             {
               path: 'audit-logs',
-              element: <ProtectedRoute role="SuperAdmin" />,
+              // Backend gate is [RequirePermission(ViewAuditLogs)], not
+              // SuperAdmin-only (AuditLogsController.cs) — an Admin granted
+              // ViewAuditLogs should get in.
+              element: <ProtectedRoute permissionKey={PERMISSIONS.ViewAuditLogs} />,
               children: [
                 {
                   index: true,
