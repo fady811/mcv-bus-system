@@ -92,11 +92,17 @@ const router = createBrowserRouter(
             },
             {
               path: 'requests',
-              element: (
-                <Suspense fallback={<PageLoader />}>
-                  <RequestsPage />
-                </Suspense>
-              ),
+              element: <ProtectedRoute permissionKey={PERMISSIONS.ApproveRequests} />,
+              children: [
+                {
+                  index: true,
+                  element: (
+                    <Suspense fallback={<PageLoader />}>
+                      <RequestsPage />
+                    </Suspense>
+                  ),
+                },
+              ],
             },
             {
               path: 'incidents',

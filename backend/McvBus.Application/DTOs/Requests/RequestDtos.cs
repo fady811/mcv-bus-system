@@ -19,6 +19,8 @@ public record SubmitRequestRequest(
 
 public record RequestDto(
     int RequestId,
+    int UserId,
+    string EmployeeName,
     RequestType RequestType,
     DateOnly TargetDate,
     string? Reason,

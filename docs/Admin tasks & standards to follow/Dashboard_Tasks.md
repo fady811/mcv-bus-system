@@ -510,64 +510,33 @@
 
 ---
 
-## Phase 6 — Requests Queue (`/requests`)
+## Phase 6 — Requests Queue (`/requests`) ✅
 
 **Permission:** `ApproveRequests`
 
 ### API Calls
 
-- [ ] `GET /requests?status=Pending&requestType=&routeId=&date=&search=&page=&pageSize=25` — admin request queue
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Query:** `status?: string` (`Pending`, `Approved`, `Rejected`, `Cancelled`), `requestType?: string` (`RouteChange`, `Absence`, `LateArrival`, `TemporaryStopChange`), `routeId?: int`, `date?: DateOnly`, `search?: string` (employee name), `page: int`, `pageSize: int`
-  - **Response 200:** paginated list of `RequestDto`: `{ items: [{ requestId, requestType, targetDate, status, reason, userId, employeeName, adminNote, createdAt, reviewedAt, rowVersion, ... }], page, pageSize, totalCount, totalPages }`
-  - **Use:** Populate `PagedTable`. Default to `status=Pending`, oldest first. Type-specific fields appear based on `requestType`.
-  - **Side effects:** None
+- [x] `GET /requests?status=Pending&requestType=&routeId=&date=&search=&page=&pageSize=25` — admin request queue — **fixed two live backend bugs**: (1) `RequestDto` genuinely had no `userId`/`employeeName` fields at all — `MapDto` never referenced `r.User` and it was never `.Include()`'d, so the admin queue couldn't identify who submitted anything; added both. (2) same pagination bug as Phase 3A's Stops/Routes/Buses — `GetAdminQueueAsync` computed `Skip`/`Take` internally but returned a bare `IReadOnlyList<RequestDto>`, never the `{items, totalCount, ...}` envelope; now returns `PagedResult<RequestDto>`. `routeId`/`search` are wired in the API layer but have no dedicated filter UI — this phase's own Screen Components list only calls for type tabs, not a route dropdown or search box.
 
-- [ ] `GET /requests/pending-count` — badge count
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Response 200:** `{ count: int }`
-  - **Use:** Display as badge count on the "Requests" sidebar link and in the dashboard KPI tile.
-  - **Side effects:** Update `uiStore.pendingRequestCount`
+- [x] `GET /requests/pending-count` — badge count — also fixed: the sidebar badge was previously *only* ever incremented by the `RequestSubmitted` SignalR event and started at 0 every session regardless of actual pending count. `RequestsPage` now fetches this on load and syncs `uiStore.pendingRequestsCount` for real.
 
-- [ ] `POST /requests/{id}/approve` — approve a pending request
-  - **Headers:** `Authorization: Bearer <accessToken>`, `If-Match: "<rowVersion>"` (optional but recommended)
-  - **Request:** `{ adminNote?: string }`
-  - **Response 200:** updated `RequestDto` with `status: "Approved"`, `reviewedAt`
-  - **Errors:**
-    - `404 NOT_FOUND` → "Request not found"
-    - `409 CONFLICT` → "This request has already been reviewed" (or row version mismatch). Show inline in modal.
-  - **Side effects:** Toast "Request approved" · Invalidate requests query · Decrement `pendingRequestCount` · Close modal
+- [x] `POST /requests/{id}/approve` — approve a pending request — minor live quirk noted, not fixed (doesn't affect any UI here): the immediate response's `reviewedByName` is `null` right after approving even though `reviewedBy` is set correctly — the entity's `Reviewer` nav property isn't refreshed after the in-memory FK change, so it only resolves on the next full fetch.
 
-- [ ] `POST /requests/{id}/reject` — reject a pending request
-  - **Headers:** `Authorization: Bearer <accessToken>`, `If-Match: "<rowVersion>"` (optional but recommended)
-  - **Request:** `{ adminNote: string ✱ }` — note is **required** for rejections
-  - **Response 200:** updated `RequestDto` with `status: "Rejected"`
-  - **Errors:**
-    - `404 NOT_FOUND` → "Request not found"
-    - `409 CONFLICT` → "This request has already been reviewed"
-    - `422 VALIDATION_ERROR` → "Admin note is required for rejections"
-  - **Side effects:** Toast "Request rejected" · Invalidate requests query · Decrement `pendingRequestCount` · Close modal
+- [x] `POST /requests/{id}/reject` — reject a pending request
 
-- [ ] `POST /requests/bulk-review` — batch approve/reject
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Request:** `{ requestIds: int[] ✱, decision: string ✱ ("Approve" or "Reject"), adminNote: string ✱ }`
-  - **Response 200 or 207:** `{ items: [{ requestId, success: bool, error: string|null }] }`
-  - **Use:** If all succeed → 200 with all `success: true`. If any fail → 207 Multi-Status. Show per-item results: green check for success, red X with error message for failures.
-  - **Errors:** Per-item errors in the response (e.g. "Already reviewed")
-  - **Side effects:** Toast "Reviewed {successCount} of {total} requests" · Invalidate requests query · Update `pendingRequestCount`
+- [x] `POST /requests/bulk-review` — batch approve/reject — verified live with a mix of valid and invalid IDs; confirmed real `207` on partial failure (not just documented behavior)
 
 ### SignalR Events
 
-- [ ] `RequestSubmitted` → invalidate queries + toast + increment badge
-  - **Payload:** `{ requestId, employeeName, requestType, targetDate }`
+- [x] `RequestSubmitted` → invalidate queries + toast + increment badge — already wired globally in `SignalRProvider` from an earlier phase; unchanged here
 
 ### Screen Components
 
-- [ ] `PagedTable` — columns: Employee Name, Type (badge), Target Date, Status (chip), Submitted At, Actions (Review)
-- [ ] Filter tabs: All | Route Change | Absence | Late Arrival | Stop Change
-- [ ] `ReviewModal` — shows full request detail (type-specific fields), approve/reject radio, note field (required for reject, optional for approve). Uses `If-Match` from cached `rowVersion`. 409 "already reviewed" shown inline.
-- [ ] `BulkReviewBar` — appears when checkboxes are selected: "Approve N" / "Reject N" buttons with shared note field. 207 response shows per-item result in a summary list.
-- [ ] Empty state: green ✓ "No pending requests"
+- [x] `PagedTable` — columns: Employee Name, Type (badge), Target Date, Status (chip), Submitted At, Actions (Review)
+- [x] Filter tabs: All | Route Change | Absence | Late Arrival | Stop Change
+- [x] `ReviewModal` — shows full request detail (type-specific fields, with route/stop names resolved from the Routes/Stops lists rather than bare IDs), approve/reject radio, note field (required for reject, optional for approve). Uses the request row's own `rowVersion` for `If-Match`. 409 "already reviewed" shown inline.
+- [x] `BulkReviewBar` — appears when checkboxes are selected: "Approve N" / "Reject N" buttons with shared note field (required to reject, optional to approve — matches the backend's actual per-decision validation). 207 response shows per-item result in a summary list.
+- [x] Empty state: green ✓ "No pending requests"
 
 ---
 

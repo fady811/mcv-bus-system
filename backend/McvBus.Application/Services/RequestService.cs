@@ -83,6 +83,7 @@ public class RequestService : IRequestService
             .OrderByDescending(r => r.CreatedAt)
             .Skip((page - 1) * size)
             .Take(size)
+            .Include(r => r.User)
             .Include(r => r.Reviewer)
             .Include(r => r.RouteChange)
             .Include(r => r.Absence)
@@ -93,7 +94,7 @@ public class RequestService : IRequestService
         return requests.Select(MapDto).ToList();
     }
 
-    public async Task<IReadOnlyList<RequestDto>> GetAdminQueueAsync(RequestListQuery query, CancellationToken ct)
+    public async Task<PagedResult<RequestDto>> GetAdminQueueAsync(RequestListQuery query, CancellationToken ct)
     {
         var q = _db.Requests.AsQueryable();
 
@@ -107,6 +108,7 @@ public class RequestService : IRequestService
             q = q.Where(r =>
                 r.RouteChange != null && r.RouteChange.RequestedRouteId == query.RouteId.Value);
 
+        var totalCount = await q.CountAsync(ct);
         var page = Math.Max(1, query.Page);
         var size = Math.Clamp(query.PageSize, 1, 100);
 
@@ -116,6 +118,7 @@ public class RequestService : IRequestService
             .ThenBy(r => r.CreatedAt)
             .Skip((page - 1) * size)
             .Take(size)
+            .Include(r => r.User)
             .Include(r => r.Reviewer)
             .Include(r => r.RouteChange)
             .Include(r => r.Absence)
@@ -123,7 +126,13 @@ public class RequestService : IRequestService
             .Include(r => r.StopChange)
             .ToListAsync(ct);
 
-        return requests.Select(MapDto).ToList();
+        return new PagedResult<RequestDto>
+        {
+            Items = requests.Select(MapDto).ToList(),
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = size,
+        };
     }
 
     public Task<int> GetPendingCountAsync(CancellationToken ct) =>
@@ -421,6 +430,7 @@ public class RequestService : IRequestService
 
     private async Task<Request?> LoadFullRequestAsync(int requestId, CancellationToken ct) =>
         await _db.Requests
+            .Include(r => r.User)
             .Include(r => r.Reviewer)
             .Include(r => r.RouteChange)
             .Include(r => r.Absence)
@@ -436,6 +446,8 @@ public class RequestService : IRequestService
 
     private static RequestDto MapDto(Request r) => new(
         r.RequestId,
+        r.UserId,
+        r.User?.FullName ?? "",
         r.RequestType,
         r.TargetDate,
         r.Reason,

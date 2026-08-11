@@ -1,12 +1,12 @@
 // The backend's Domain/Enums are numeric (byte/int) in C#, but a global
 // JsonStringEnumConverter (McvBus.Api Program.cs) serializes ALL of them by
-// NAME on the wire — confirmed for TripStatus, BusStatus, and AttendanceStatus
-// so far. Model each as a string-union const object (not a TS numeric enum)
-// so the value actually matches what the API sends/expects. IncidentType,
-// RequestType, RequestStatus, NotificationType, and AbsenceReason below are
-// still TS numeric enums and have NOT been verified against a live endpoint
-// yet — fix them the same way when their phase is implemented, don't assume
-// the numeric values below are correct on the wire.
+// NAME on the wire — confirmed for TripStatus, BusStatus, AttendanceStatus,
+// RequestType, RequestStatus, and AbsenceReason so far. Model each as a
+// string-union const object (not a TS numeric enum) so the value actually
+// matches what the API sends/expects. IncidentType and NotificationType below
+// are still TS numeric enums and have NOT been verified against a live
+// endpoint yet — fix them the same way when their phase is implemented,
+// don't assume the numeric values below are correct on the wire.
 
 export const TripStatus = {
   Scheduled: 'Scheduled',
@@ -32,19 +32,21 @@ export enum IncidentType {
   Other = 4,
 }
 
-export enum RequestType {
-  RouteChange = 1,
-  Absence = 2,
-  LateArrival = 3,
-  TemporaryStopChange = 4,
-}
+export const RequestType = {
+  RouteChange: 'RouteChange',
+  Absence: 'Absence',
+  LateArrival: 'LateArrival',
+  TemporaryStopChange: 'TemporaryStopChange',
+} as const
+export type RequestType = (typeof RequestType)[keyof typeof RequestType]
 
-export enum RequestStatus {
-  Pending = 0,
-  Approved = 1,
-  Rejected = 2,
-  Cancelled = 3,
-}
+export const RequestStatus = {
+  Pending: 'Pending',
+  Approved: 'Approved',
+  Rejected: 'Rejected',
+  Cancelled: 'Cancelled',
+} as const
+export type RequestStatus = (typeof RequestStatus)[keyof typeof RequestStatus]
 
 export enum NotificationType {
   Arrival = 1,
@@ -55,11 +57,12 @@ export enum NotificationType {
   Broadcast = 6,
 }
 
-export enum AbsenceReason {
-  Sick = 1,
-  Personal = 2,
-  Other = 3,
-}
+export const AbsenceReason = {
+  Sick: 'Sick',
+  Personal: 'Personal',
+  Other: 'Other',
+} as const
+export type AbsenceReason = (typeof AbsenceReason)[keyof typeof AbsenceReason]
 
 export const AttendanceStatus = {
   Unknown: 'Unknown',
@@ -99,6 +102,12 @@ export const REQUEST_TYPE_LABELS = {
   [RequestType.Absence]: 'Absence',
   [RequestType.LateArrival]: 'Late Arrival',
   [RequestType.TemporaryStopChange]: 'Stop Change',
+} as const
+
+export const ABSENCE_REASON_LABELS = {
+  [AbsenceReason.Sick]: 'Sick',
+  [AbsenceReason.Personal]: 'Personal',
+  [AbsenceReason.Other]: 'Other',
 } as const
 
 export const REQUEST_STATUS_LABELS = {

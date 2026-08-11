@@ -502,22 +502,28 @@ export interface IncidentListQuery {
 
 export interface RequestDto {
   requestId: number
-  requestType: RequestType
-  targetDate: string
-  status: RequestStatus
-  reason: string | null
-  adminNote: string | null
   userId: number
   employeeName: string
-  createdAt: string
+  requestType: RequestType
+  targetDate: string
+  reason: string | null
+  status: RequestStatus
+  reviewedBy: number | null
+  reviewedByName: string | null
   reviewedAt: string | null
-  rowVersion: string
-  // Type-specific fields (populated based on requestType)
-  requestedRouteId?: number
-  requestedStopId?: number
-  absenceReason?: AbsenceReason
-  expectedArrivalTime?: string
-  targetStopId?: number
+  adminNote: string | null
+  createdAt: string
+  rowVersion: string | null
+  // Type-specific fields (populated based on requestType). Note:
+  // requestedStopId does double duty — it's RouteChange's stop OR
+  // TemporaryStopChange's target stop, collapsed into one field by the
+  // backend's MapDto (RouteChange?.RequestedStopId ?? StopChange?.RequestedStopId).
+  // There is no separate targetStopId on the read side, only on the
+  // write side (CreateRequestRequest) — don't look for one here.
+  requestedRouteId: number | null
+  requestedStopId: number | null
+  absenceReason: AbsenceReason | null
+  expectedArrivalTime: string | null
 }
 
 export interface CreateRequestRequest {
