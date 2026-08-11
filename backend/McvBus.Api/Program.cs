@@ -30,6 +30,7 @@ Log.Logger = new LoggerConfiguration()
 
 try
 {
+    System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
     var builder = WebApplication.CreateBuilder(args);
 
     // Serilog
@@ -90,10 +91,10 @@ try
 
     builder.Services.AddAuthorization(opts =>
     {
-        opts.AddPolicy("Role:SuperAdmin", p => p.RequireClaim("role", RoleName.SuperAdmin));
-        opts.AddPolicy("Role:Admin",     p => p.RequireClaim("role", RoleName.Admin));
-        opts.AddPolicy("Role:Driver",    p => p.RequireClaim("role", RoleName.Driver));
-        opts.AddPolicy("Role:Employee",  p => p.RequireClaim("role", RoleName.Employee));
+        opts.AddPolicy("Role:SuperAdmin", p => p.RequireAssertion(ctx => ctx.User.HasClaim("role", RoleName.SuperAdmin) || ctx.User.HasClaim(System.Security.Claims.ClaimTypes.Role, RoleName.SuperAdmin)));
+        opts.AddPolicy("Role:Admin",     p => p.RequireAssertion(ctx => ctx.User.HasClaim("role", RoleName.Admin) || ctx.User.HasClaim(System.Security.Claims.ClaimTypes.Role, RoleName.Admin)));
+        opts.AddPolicy("Role:Driver",    p => p.RequireAssertion(ctx => ctx.User.HasClaim("role", RoleName.Driver) || ctx.User.HasClaim(System.Security.Claims.ClaimTypes.Role, RoleName.Driver)));
+        opts.AddPolicy("Role:Employee",  p => p.RequireAssertion(ctx => ctx.User.HasClaim("role", RoleName.Employee) || ctx.User.HasClaim(System.Security.Claims.ClaimTypes.Role, RoleName.Employee)));
         foreach (var key in PermissionKeys.All)
             opts.AddPolicy($"Perm:{key}", p => p.AddRequirements(new PermissionRequirement(key)));
     });
@@ -128,7 +129,7 @@ try
         // 20 per minute per driver on location ingestion
         opts.AddPolicy("LocationIngestion", context =>
             RateLimitPartition.GetFixedWindowLimiter(
-                partitionKey: context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? context.Connection.Id,
+                partitionKey: context.User.FindFirst("sub")?.Value ?? context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? context.Connection.Id,
                 factory: _ => new FixedWindowRateLimiterOptions
                 {
                     Window = TimeSpan.FromMinutes(1),
@@ -139,7 +140,7 @@ try
         // 10 per hour per admin on broadcast
         opts.AddPolicy("Broadcast", context =>
             RateLimitPartition.GetFixedWindowLimiter(
-                partitionKey: context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? context.Connection.Id,
+                partitionKey: context.User.FindFirst("sub")?.Value ?? context.Connection.Id,
                 factory: _ => new FixedWindowRateLimiterOptions
                 {
                     Window = TimeSpan.FromHours(1),
@@ -150,7 +151,8 @@ try
         // 300 per minute per user — global default
         opts.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
             RateLimitPartition.GetFixedWindowLimiter(
-                partitionKey: context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                partitionKey: context.User.FindFirst("sub")?.Value
+                           ?? context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
                            ?? context.Connection.RemoteIpAddress?.ToString()
                            ?? "anon",
                 factory: _ => new FixedWindowRateLimiterOptions
@@ -162,13 +164,25 @@ try
     });
 
     // CORS
+    // In development: allow any localhost origin (Flutter web uses a random port each run).
+    // In production: restrict to the explicit list in appsettings.json Cors:AllowedOrigins.
     var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
     builder.Services.AddCors(opts =>
         opts.AddDefaultPolicy(p =>
-            p.WithOrigins(allowedOrigins)
-             .AllowAnyHeader()
-             .AllowAnyMethod()
-             .AllowCredentials()));
+        {
+            if (builder.Environment.IsDevelopment())
+                p.SetIsOriginAllowed(origin =>
+                    Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
+                    (uri.Host == "localhost" || uri.Host == "127.0.0.1"))
+                 .AllowAnyHeader()
+                 .AllowAnyMethod()
+                 .AllowCredentials();
+            else
+                p.WithOrigins(allowedOrigins)
+                 .AllowAnyHeader()
+                 .AllowAnyMethod()
+                 .AllowCredentials();
+        }));
 
     // Swagger
     builder.Services.AddEndpointsApiExplorer();
@@ -223,7 +237,14 @@ try
     builder.Services.AddScoped<DataPurgeJob>();
 
     // Controllers + FluentValidation
-    builder.Services.AddControllers();
+    builder.Services.AddControllers()
+        .AddJsonOptions(opts =>
+        {
+            // Accept enum values as either their string name ("RouteChange") or integer (1).
+            // This lets mobile/dashboard send human-readable names instead of raw integers.
+            opts.JsonSerializerOptions.Converters.Add(
+                new System.Text.Json.Serialization.JsonStringEnumConverter());
+        });
     builder.Services.AddFluentValidationAutoValidation();
     builder.Services.AddValidatorsFromAssemblyContaining<McvBus.Application.IApplicationAssemblyMarker>();
 

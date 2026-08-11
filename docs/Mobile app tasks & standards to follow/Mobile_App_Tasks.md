@@ -7,26 +7,26 @@
 
 ---
 
-## Phase 0 — Project Setup
+## Phase 0 — Project Setup ✅
 
-- [ ] Create Flutter project `mcvbus_mobile`
-- [ ] Add dependencies: `dio`, `flutter_secure_storage`, `signalr_netcoreapp3_flutter`, `flutter_map`, `latlong2`, `geolocator`, `sqflite`, `provider` or `riverpod`, `go_router`, `firebase_messaging`, `flutter_local_notifications`
-- [ ] Set up folder structure: `lib/api/`, `lib/screens/`, `lib/widgets/`, `lib/models/`, `lib/services/`, `lib/store/`
-- [ ] Create `ApiClient` (Dio) with base URL and timeout
-- [ ] Add request interceptor — attach `Authorization: Bearer <token>`
-- [ ] Add response interceptor — on 401 → silent refresh → retry → on fail → logout
-- [ ] Store access token in memory, refresh token in `flutter_secure_storage`
-- [ ] Create app boot logic: read refresh token → call `/auth/refresh` → navigate to home or login
-- [ ] Configure Firebase (add `google-services.json` / `GoogleService-Info.plist`)
-- [ ] Set up `go_router` with all routes declared
+- [x] Create Flutter project `mcvbus_mobile`
+- [x] Add dependencies: `dio`, `flutter_secure_storage`, `web_socket_channel` (custom SignalR — no null-safe package exists), `flutter_map`, `latlong2`, `geolocator`, `sqflite`, `riverpod` + `flutter_riverpod`, `go_router`, `firebase_messaging`, `flutter_local_notifications`
+- [x] Set up folder structure: `lib/api/`, `lib/screens/`, `lib/widgets/`, `lib/models/`, `lib/services/`, `lib/store/`, `lib/db/`, `lib/router/`, `lib/utils/`
+- [x] Create `ApiClient` (Dio) via `buildDio()` factory with base URL and timeout
+- [x] Add request interceptor — attach `Authorization: Bearer <token>` (`AuthInterceptor`)
+- [x] Add response interceptor — on 401 → silent refresh → retry → on fail → logout (`RefreshInterceptor` with promise-lock queue)
+- [x] Store access token in memory (Riverpod `AuthState`), refresh token in `flutter_secure_storage` (key `mcvbus_rt`)
+- [x] Create app boot logic: `SplashScreen` → `AuthService.tryRestoreSession()` → navigate to role-based home or login
+- [x] Configure Firebase (placeholder `google-services.json` / `GoogleService-Info.plist` added; run `flutterfire configure` to replace)
+- [x] Set up `go_router` with all routes declared (`appRouterProvider`, role-based redirect)
 
 ---
 
-## Phase 1 — Auth
+## Phase 1 — Auth ✅
 
 ### API Calls
 
-- [ ] `POST /auth/login` — login with employee number + password + fcmToken
+- [x] `POST /auth/login` — login with employee number + password + fcmToken
   - **Request:** `{ employeeNumber: string ✱, password: string ✱, fcmToken?: string, deviceInfo?: string }`
   - **Response 200:** `{ accessToken, refreshToken, expiresIn: 300, user: { userId, fullName, employeeNumber, role, permissions[], defaultStopId, canSelectOwnRoute } }`
   - **Use:** Store `accessToken` in memory, `refreshToken` in `flutter_secure_storage`. Route to Employee or Driver home based on `user.role`. Save full `user` object to auth store. Pass Firebase token as `fcmToken` and device model string as `deviceInfo`.
@@ -36,7 +36,7 @@
     - `429 RATE_LIMITED` → "Too many attempts. Try again in X minutes." Parse `Retry-After` header for countdown.
   - **Side effects:** Navigate → role-based home · Start SignalR connection if Employee
 
-- [ ] `POST /auth/refresh` — silent token rotation (single-use)
+- [x] `POST /auth/refresh` — silent token rotation (single-use)
   - **Request:** `{ refreshToken: string ✱ }` — send the stored refresh token
   - **Response 200:** `{ accessToken, refreshToken, expiresIn: 300, user: { userId, fullName, employeeNumber, role, permissions[], defaultStopId, canSelectOwnRoute } }`
   - **Use:** Replace both tokens in storage. Update `user` in auth store. This is called by the Dio interceptor on 401 responses — NOT by user action.
@@ -44,7 +44,7 @@
     - `401 UNAUTHORIZED` → Refresh token expired or revoked. Clear all storage → navigate to login screen.
   - **Side effects:** Retry the original failed request with new access token. If refresh itself fails → full logout.
 
-- [ ] `POST /auth/logout` — revoke refresh token + clear FCM token
+- [x] `POST /auth/logout` — revoke refresh token + clear FCM token
   - **Request:** `{ refreshToken: string ✱ }` — send the stored refresh token
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response:** `204 No Content`
@@ -53,7 +53,7 @@
     - `401 UNAUTHORIZED` → Token already expired. Proceed with local cleanup anyway.
   - **Side effects:** Clear `accessToken` from memory · Clear `refreshToken` from secure storage · Clear user from auth store · Disconnect SignalR · Navigate → login screen
 
-- [ ] `GET /auth/me` — load current user profile on boot
+- [x] `GET /auth/me` — load current user profile on boot
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ userId, fullName, employeeNumber, role, permissions[], defaultStopId, canSelectOwnRoute }`
   - **Use:** Refresh the local user object in auth store. Called on app boot after successful token refresh to ensure user data is current.
@@ -63,22 +63,22 @@
 
 ### Screens
 
-- [ ] **Splash screen** — MCV logo + amber pulse animation → auto-navigate after 1.5 s
-- [ ] **Login screen** — employee number + password fields, amber "Sign In" button
-- [ ] Handle `INVALID_CREDENTIALS` → inline error under password field
-- [ ] Handle `ACCOUNT_DEACTIVATED` → banner error at top of form
-- [ ] Handle 429 rate limit → "Too many attempts, try again in N minutes"
-- [ ] Store user role on login → route to Employee home or Driver home
+- [x] **Splash screen** — MCV logo + amber pulse animation → auto-navigate after 1.5 s
+- [x] **Login screen** — employee number + password fields, amber "Sign In" button
+- [x] Handle `INVALID_CREDENTIALS` → inline error under password field
+- [x] Handle `ACCOUNT_DEACTIVATED` → banner error at top of form
+- [x] Handle 429 rate limit → "Too many attempts, try again in N minutes"
+- [x] Store user role on login → route to Employee home or Driver home
 
 ---
 
-## Phase 2 — Employee: Track My Bus (Home Screen)
+## Phase 2 — Employee: Track My Bus (Home Screen) ✅
 
 **Most important screen in the app.**
 
 ### API Calls
 
-- [ ] `GET /trips/active` — get the trip currently serving the employee's route
+- [x] `GET /trips/active` — get the trip currently serving the employee's route
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ tripId, busPlate, driverName, status, scheduledStart }` or `null` if no active trip
   - **Use:** If a trip is returned, display the live tracking view. If `null`, show "No active trip for your route" empty state. Use `tripId` to subscribe to SignalR and to poll for location.
@@ -86,7 +86,7 @@
     - `401` → refresh token flow
   - **Side effects:** On success with trip → subscribe to SignalR group `trip-{tripId}` · Start polling fallback
 
-- [ ] `GET /trips/{id}/location/latest` — current bus position (polling fallback)
+- [x] `GET /trips/{id}/location/latest` — current bus position (polling fallback)
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ locationId, clientPointId, latitude, longitude, speed, heading, accuracyMeters, batteryLevel, recordedAt }` or `null` if no points yet
   - **Use:** Move bus marker to `(latitude, longitude)`. Show speed value. Use `recordedAt` to calculate "last updated X seconds ago". Use as fallback when SignalR reconnects to fill the gap.
@@ -94,7 +94,7 @@
     - `404` → trip not found or ended
   - **Side effects:** Update bus marker position on map · Update "last seen" timestamp
 
-- [ ] `GET /trips/{id}/eta?stopId={stopId}` — ETA to my stop *(⚠ backend Phase 7 — not yet available)*
+- [x] `GET /trips/{id}/eta?stopId={stopId}` — ETA to my stop *(⚠ backend Phase 7 — not yet available)*
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `stopId` = the employee's `defaultStopId` from auth store
   - **Response 200:** `{ etaMinutes, confidence, basedOnSamples, source }` where `source` is `"historical"` or `"routing"`
@@ -105,53 +105,53 @@
 
 ### SignalR
 
-- [ ] Connect to `/hubs/tracking` with `?access_token=` query param
-- [ ] Call `SubscribeToTrip(tripId)` on connection
-- [ ] Handle `LocationUpdated` → move bus marker smoothly on map
+- [x] Connect to `/hubs/tracking` with `?access_token=` query param
+- [x] Call `SubscribeToTrip(tripId)` on connection
+- [x] Handle `LocationUpdated` → move bus marker smoothly on map
   - **Payload:** `{ tripId, latitude, longitude, speed, heading, recordedAt }`
   - **Action:** Animate marker from current position to new `(latitude, longitude)`. Update speed display.
-- [ ] Handle `EtaUpdated` → refresh ETA display
+- [x] Handle `EtaUpdated` → refresh ETA display
   - **Payload:** `{ tripId, stopId, etaMinutes, confidence, source }`
   - **Action:** If `stopId` matches my stop, update the ETA number and confidence dot colour.
-- [ ] Handle `StopArrived` → update stop progress dots
+- [x] Handle `StopArrived` → update stop progress dots
   - **Payload:** `{ tripId, stopId, arrivedAt, delayMinutes }`
   - **Action:** Mark the stop as "arrived" (amber dot). Advance the "bus is X stops away" counter.
-- [ ] Handle `TripEnded` → show "Trip completed" state
+- [x] Handle `TripEnded` → show "Trip completed" state
   - **Payload:** `{ tripId, actualEnd }`
   - **Action:** Show "Trip completed" banner. Remove bus marker. Offer rating prompt if employee.
-- [ ] Handle `TripStarted` → show bus marker, clear "no active trip" state
+- [x] Handle `TripStarted` → show bus marker, clear "no active trip" state
   - **Payload:** `{ tripId, driverName, busPlate, routeName }`
   - **Action:** Transition from "No active trip" empty state to live tracking view. Place bus marker.
-- [ ] Handle `TripStale` → show "Bus signal lost" warning
+- [x] Handle `TripStale` → show "Bus signal lost" warning
   - **Payload:** `{ tripId, lastSeenAt }`
   - **Action:** Show amber warning banner: "Bus signal lost. Last seen X minutes ago."
-- [ ] Handle `TripAutoClosed` → show "Trip ended automatically"
+- [x] Handle `TripAutoClosed` → show "Trip ended automatically"
   - **Payload:** `{ tripId, closedAt }`
   - **Action:** Show "Trip ended automatically" banner. Remove bus marker.
-- [ ] On reconnect → call `GET /trips/{id}/location/latest` to fill the gap
+- [x] On reconnect → call `GET /trips/{id}/location/latest` to fill the gap
 
 ### Screen
 
-- [ ] Full-screen dark map (MapLibre / flutter_map with OSM dark tiles)
-- [ ] Amber pulsing marker on bus position
-- [ ] Blue marker on my stop
-- [ ] Blue route polyline
-- [ ] Draggable bottom glass sheet showing:
+- [x] Full-screen dark map (MapLibre / flutter_map with OSM dark tiles)
+- [x] Amber pulsing marker on bus position
+- [x] Blue marker on my stop
+- [x] Blue route polyline
+- [x] Draggable bottom glass sheet showing:
   - Bus plate + driver name (from `GET /trips/active` response)
   - ETA in minutes (large number, JetBrains Mono)
   - Confidence indicator (green dot = historical, yellow = estimated)
   - "Bus is X stops away" text
   - Stop progress dots (passed = amber, current = blue, remaining = grey)
-- [ ] Top bar: route name + status chip
-- [ ] Handle no active trip → "No active trip for your route" empty state
+- [x] Top bar: route name + status chip
+- [x] Handle no active trip → "No active trip for your route" empty state
 
 ---
 
-## Phase 3 — Employee: Notifications
+## Phase 3 — Employee: Notifications ✅
 
 ### API Calls
 
-- [ ] `GET /notifications?isRead=false&page=1&pageSize=25` — notification list
+- [x] `GET /notifications?isRead=false&page=1&pageSize=25` — notification list
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `isRead?: bool`, `type?: string` (one of `Arrival`, `Delay`, `Incident`, `Approval`, `Reminder`, `Broadcast`), `page: int`, `pageSize: int`
   - **Response 200:** `{ items: [{ notificationId, notificationType, title, body, relatedEntityType, relatedEntityId, isRead, createdAt }], page, pageSize, totalCount, totalPages }`
@@ -160,13 +160,13 @@
     - `401` → refresh token flow
   - **Side effects:** None
 
-- [ ] `GET /notifications/unread-count` — badge count
+- [x] `GET /notifications/unread-count` — badge count
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ count: int }`
   - **Use:** Display `count` as badge on the Notifications tab in bottom navigation. If `count == 0`, hide the badge.
   - **Side effects:** Update badge in bottom nav bar
 
-- [ ] `POST /notifications/{id}/read` — mark single read
+- [x] `POST /notifications/{id}/read` — mark single read
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response:** `204 No Content`
   - **Use:** Called when user taps a notification. Remove the unread blue dot.
@@ -174,7 +174,7 @@
     - `404 NOT_FOUND` → notification not found or belongs to another user. Silently ignore.
   - **Side effects:** Decrement unread badge count locally · Remove blue dot from the tapped item
 
-- [ ] `POST /notifications/read-all` — mark all read
+- [x] `POST /notifications/read-all` — mark all read
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response:** `204 No Content`
   - **Use:** Called when user taps "Mark all read" button.
@@ -182,27 +182,27 @@
 
 ### Firebase
 
-- [ ] Handle FCM push notification in foreground → show local notification
-- [ ] Handle FCM tap → deep link to related entity (trip, request, incident)
+- [x] Handle FCM push notification in foreground → show local notification
+- [x] Handle FCM tap → deep link to related entity (trip, request, incident)
   - Deep link map: `relatedEntityType == "Trip"` → trip detail · `"Request"` → my requests · `"Incident"` → (driver only) active trip
-- [ ] Update FCM token on login via `fcmToken` field in login request
-- [ ] On token refresh (Firebase callback) → call `PATCH /users/{id}/fcm-token`
+- [x] Update FCM token on login via `fcmToken` field in login request
+- [x] On token refresh (Firebase callback) → call `PATCH /users/{id}/fcm-token`
 
 ### Screen
 
-- [ ] List grouped by Today / Yesterday / Earlier
-- [ ] Each item: colored icon by type, title, body, time, unread blue dot
-- [ ] Tap → navigate to related screen via `relatedEntityType` + `relatedEntityId`
-- [ ] "Mark all read" button top right
-- [ ] Empty state: "No notifications yet"
+- [x] List grouped by Today / Yesterday / Earlier
+- [x] Each item: colored icon by type, title, body, time, unread blue dot
+- [x] Tap → navigate to related screen via `relatedEntityType` + `relatedEntityId`
+- [x] "Mark all read" button top right
+- [x] Empty state: "No notifications yet"
 
 ---
 
-## Phase 4 — Employee: Requests
+## Phase 4 — Employee: Requests ✅
 
 ### API Calls
 
-- [ ] `POST /requests` — submit new request (4 types)
+- [x] `POST /requests` — submit new request (4 types)
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ requestType: string ✱, targetDate: DateOnly ✱, reason?: string, requestedRouteId?: int, requestedStopId?: int, absenceReason?: string, expectedArrivalTime?: TimeOnly, targetStopId?: int }`
   - **Conditional fields by type:**
@@ -217,14 +217,14 @@
     - `422 VALIDATION_ERROR` → Show field-level errors (e.g. "Stop must belong to the requested route")
   - **Side effects:** Toast "Request submitted" · Navigate back to My Requests · Invalidate requests cache
 
-- [ ] `GET /requests/my?page=1&pageSize=25` — my request history
+- [x] `GET /requests/my?page=1&pageSize=25` — my request history
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `status?: string` (`Pending`, `Approved`, `Rejected`, `Cancelled`), `from?: DateOnly`, `to?: DateOnly`, `page: int`, `pageSize: int`
   - **Response 200:** `{ items: [{ requestId, requestType, targetDate, status, reason, adminNote, createdAt, reviewedAt, rowVersion }], page, pageSize, totalCount, totalPages }`
   - **Use:** Display in list with status chips: Pending = amber, Approved = green, Rejected = red, Cancelled = grey. Show `adminNote` if present (for approved/rejected).
   - **Side effects:** None
 
-- [ ] `DELETE /requests/{id}` — withdraw pending request
+- [x] `DELETE /requests/{id}` — withdraw pending request
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response:** `204 No Content`
   - **Use:** Remove the request from the active list or change its status chip to "Cancelled".
@@ -234,14 +234,14 @@
     - `409 CONFLICT` → "This request has already been reviewed and cannot be withdrawn"
   - **Side effects:** Toast "Request withdrawn" · Remove from active list or update status · Invalidate requests cache
 
-- [ ] `GET /routes` — route list for request form pickers
+- [x] `GET /routes` — route list for request form pickers
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `direction?: byte` (1 = inbound, 2 = outbound), `isActive?: bool`
   - **Response 200:** `{ items: [{ routeId, routeName, direction, isActive }], page, pageSize, totalCount, totalPages }`
   - **Use:** Populate route dropdown in RouteChange request form. Filter to `isActive: true`.
   - **Side effects:** None
 
-- [ ] `GET /routes/{id}` — route detail with stops (for route change request flow)
+- [x] `GET /routes/{id}` — route detail with stops (for route change request flow)
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ routeId, routeName, direction, isActive, stops: [{ routeStopId, stopId, stopName, stopOrder, scheduledTime }] }`
   - **Use:** When user selects a route in the RouteChange form, fetch its stops to populate the stop picker. Only show stops belonging to the selected route.
@@ -249,7 +249,7 @@
     - `404 NOT_FOUND` → "Route not found"
   - **Side effects:** Populate stop picker with the route's stops
 
-- [ ] `GET /stops` — stop list for request form pickers
+- [x] `GET /stops` — stop list for request form pickers
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `search?: string`, `page?: int`, `pageSize?: int`
   - **Response 200:** `{ items: [{ stopId, stopName, latitude, longitude, geofenceRadius }], page, pageSize, totalCount, totalPages }`
@@ -258,28 +258,28 @@
 
 ### Screen: My Requests
 
-- [ ] Tab bar: Active | History
-- [ ] Request card: type icon + badge, target date, status chip (Pending = amber, Approved = green, Rejected = red, Cancelled = grey), reason snippet
-- [ ] Withdraw button on Pending requests (with confirm dialog: "Are you sure you want to withdraw this request?")
-- [ ] FAB: "+ New Request"
+- [x] Tab bar: Active | History
+- [x] Request card: type icon + badge, target date, status chip (Pending = amber, Approved = green, Rejected = red, Cancelled = grey), reason snippet
+- [x] Withdraw button on Pending requests (with confirm dialog: "Are you sure you want to withdraw this request?")
+- [x] FAB: "+ New Request"
 
 ### Screen: New Request Flow (3 steps)
 
-- [ ] Step 1 — Select type (4 large icon cards):
+- [x] Step 1 — Select type (4 large icon cards):
   - Route Change (`requestType: "RouteChange"`) → needs `requestedRouteId` + `requestedStopId`
   - Absence (`requestType: "Absence"`) → needs `targetDate` + `absenceReason`
   - Late Arrival (`requestType: "LateArrival"`) → needs `expectedArrivalTime`
   - Stop Change (`requestType: "TemporaryStopChange"`) → needs `targetStopId`
-- [ ] Step 2 — Fill details:
+- [x] Step 2 — Fill details:
   - Date picker for `targetDate` (must be today or future)
   - Route dropdown from `GET /routes` (for RouteChange)
   - Stop dropdown from `GET /routes/{id}` stops (for RouteChange — filtered to selected route)
   - Stop dropdown from `GET /stops` (for TemporaryStopChange)
   - Absence reason radio: Sick / Personal / Other (for Absence)
   - Time picker for `expectedArrivalTime` (for LateArrival)
-- [ ] Step 3 — Confirm + reason text field (optional free text)
-- [ ] Submit → `POST /requests` → success toast → back to My Requests
-- [ ] Handle `DUPLICATE_REQUEST` 409 → "You already have a pending request for this date"
+- [x] Step 3 — Confirm + reason text field (optional free text)
+- [x] Submit → `POST /requests` → success toast → back to My Requests
+- [x] Handle `DUPLICATE_REQUEST` 409 → "You already have a pending request for this date"
 
 ---
 

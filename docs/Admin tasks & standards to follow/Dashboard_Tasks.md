@@ -136,34 +136,34 @@
 
 ### SignalR Events
 
-- [ ] `DelayAlert` → `uiStore.addAlert()` + amber alert card
+- [x] `DelayAlert` → `uiStore.addAlert()` + amber alert card
   - **Payload:** `{ tripId, routeName, delayMinutes, stopName }`
   - **Action:** Add to alert banner. Show toast: "Route {routeName} delayed {delayMinutes} min at {stopName}".
-- [ ] `IncidentReported` → `uiStore.incrementOpenIncidents()` + toast + audio if severity ≥ 3
+- [x] `IncidentReported` → `uiStore.incrementOpenIncidents()` + toast + audio if severity ≥ 3
   - **Payload:** `{ incidentId, tripId, routeName, incidentType, severity, description }`
   - **Action:** Toast with severity colour. If severity ≥ 3 (High/Critical): play audio alert. Update `openIncidents` KPI.
-- [ ] `TripStarted` → `uiStore.incrementActiveTrips()` + invalidate trips query
+- [x] `TripStarted` → `uiStore.incrementActiveTrips()` + invalidate trips query
   - **Payload:** `{ tripId, routeName, driverName, busPlate }`
   - **Action:** Add marker to map. Increment `activeTrips` KPI. Invalidate `GET /trips` query.
-- [ ] `TripEnded` → `uiStore.decrementActiveTrips()`
+- [x] `TripEnded` → `uiStore.decrementActiveTrips()`
   - **Payload:** `{ tripId, actualEnd }`
   - **Action:** Remove marker from map. Decrement `activeTrips` KPI.
-- [ ] `TripStale` → `uiStore.addAlert()` with stale type
+- [x] `TripStale` → `uiStore.addAlert()` with stale type
   - **Payload:** `{ tripId, routeName, lastSeenAt }`
   - **Action:** Add amber alert: "Trip on {routeName} — signal lost". Change marker to grey/pulsing.
-- [ ] `TripAutoClosed` → decrement active trips + toast
+- [x] `TripAutoClosed` → decrement active trips + toast
   - **Payload:** `{ tripId, closedAt }`
   - **Action:** Remove marker. Toast "Trip auto-closed due to signal loss". Decrement `activeTrips`.
-- [ ] `RequestSubmitted` → `uiStore.incrementPendingRequests()` + toast
+- [x] `RequestSubmitted` → `uiStore.incrementPendingRequests()` + toast
   - **Payload:** `{ requestId, employeeName, requestType, targetDate }`
   - **Action:** Toast "New {requestType} request from {employeeName}". Increment `pendingRequests` KPI.
 
 ### Screen Components
 
-- [ ] `SummaryGrid` — 9 `GlassCard` tiles: Active Trips (blue), Delayed (red if > 0, green if 0), Open Incidents (red), Pending Requests (amber), Buses Available (green), Buses On Trip (blue), Buses Maintenance (grey), On-Time Rate (% with colour gradient), Avg Rating (star icon)
-- [ ] `AlertBanner` — horizontally scrollable alerts from `uiStore.alerts`, each dismissible (client-side only)
-- [ ] `ActiveTripsMap` — MapLibre map, one amber pulsing marker per active trip from `GET /tracking/live`, click marker → navigate to `/trips/:id`
-- [ ] `RecentIncidentsPanel` — last 5 unresolved incidents (from `GET /incidents?isResolved=false&pageSize=5`), link to `/incidents`
+- [x] `SummaryGrid` — 9 `GlassCard` tiles: Active Trips (blue), Delayed (red if > 0, green if 0), Open Incidents (red), Pending Requests (amber), Buses Available (green), Buses On Trip (blue), Buses Maintenance (grey), On-Time Rate (% with colour gradient), Avg Rating (star icon)
+- [x] `AlertBanner` — horizontally scrollable alerts from `uiStore.alerts`, each dismissible (client-side only)
+- [x] `ActiveTripsMap` — MapLibre map, one amber pulsing marker per active trip from `GET /tracking/live`, click marker → navigate to `/trips/:id`
+- [x] `RecentIncidentsPanel` — last 5 unresolved incidents (from `GET /incidents?isResolved=false&pageSize=5`), link to `/incidents`
 
 ---
 

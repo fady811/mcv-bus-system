@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "TODO_REPLACE_AFTER_FLUTTERFIRE_CONFIGURE",
+    "project_id": "TODO_REPLACE_AFTER_FLUTTERFIRE_CONFIGURE",
+    "storage_bucket": "TODO_REPLACE_AFTER_FLUTTERFIRE_CONFIGURE"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "TODO_REPLACE_AFTER_FLUTTERFIRE_CONFIGURE",
+        "android_client_info": {
+          "package_name": "com.mcv.mcvbus_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "TODO_REPLACE_AFTER_FLUTTERFIRE_CONFIGURE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
