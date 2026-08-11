@@ -11,12 +11,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { usePagination } from '@/hooks/usePagination'
 import { usePermission } from '@/hooks/usePermission'
+import { PERMISSIONS } from '@/lib/constants'
 import { stopsApi } from '@/api/stops.api'
 import type { ApiError, StopDto } from '@/types/api.types'
 
 export default function StopsPage() {
   const { can } = usePermission()
-  const canManage = can('stops.manage')
+  const canManage = can(PERMISSIONS.ManageRoutes)
   const queryClient = useQueryClient()
   const { page, pageSize, setPage } = usePagination()
 

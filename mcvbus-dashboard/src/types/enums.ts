@@ -1,17 +1,22 @@
-// All enums match the backend Domain/Enums exactly — values are integers from the API doc.
-// Never use magic numbers in the UI; always reference these.
+// The backend's Domain/Enums are numeric (byte/int) in C#, but a global
+// JsonStringEnumConverter (McvBus.Api Program.cs) serializes ALL of them by
+// NAME on the wire — confirmed for TripStatus and BusStatus so far. Model
+// each as a string-union const object (not a TS numeric enum) so the value
+// actually matches what the API sends/expects. IncidentType, RequestType,
+// RequestStatus, NotificationType, AbsenceReason, and AttendanceStatus below
+// are still TS numeric enums and have NOT been verified against a live
+// endpoint yet — fix them the same way when their phase is implemented,
+// don't assume the numeric values below are correct on the wire.
 
-export enum TripStatus {
-  Scheduled = 0,
-  InProgress = 1,
-  Completed = 2,
-  Cancelled = 3,
-  Stale = 4,
-}
+export const TripStatus = {
+  Scheduled: 'Scheduled',
+  InProgress: 'InProgress',
+  Completed: 'Completed',
+  Cancelled: 'Cancelled',
+  Stale: 'Stale',
+} as const
+export type TripStatus = (typeof TripStatus)[keyof typeof TripStatus]
 
-// BusStatus is NOT a numeric enum on the wire — the backend serializes all
-// enums by name via a global JsonStringEnumConverter (see McvBus.Api
-// Program.cs). Model it as a string union, not a TS numeric enum.
 export const BusStatus = {
   Available: 'Available',
   OnTrip: 'OnTrip',

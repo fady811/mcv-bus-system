@@ -47,6 +47,7 @@ export const API = {
 
   // Trips
   TRIPS: '/trips',
+  TRIPS_STALE: '/trips/stale',
   TRIP_BY_ID: (id: number) => `/trips/${id}`,
   TRIPS_BULK: '/trips/bulk',
   TRIP_START: (id: number) => `/trips/${id}/start`,
@@ -100,4 +101,23 @@ export const API = {
 
   // Health
   HEALTH_JOBS: '/health/jobs',
+} as const
+
+/**
+ * Permission keys — must match backend `McvBus.Domain.Constants.PermissionKeys`
+ * exactly (they're issued as JWT `perm` claims and checked verbatim). There is
+ * one permission per resource, not a separate view/manage split.
+ */
+export const PERMISSIONS = {
+  ManageUsers: 'ManageUsers',
+  ManageBuses: 'ManageBuses',
+  ManageRoutes: 'ManageRoutes',
+  ScheduleTrips: 'ScheduleTrips',
+  ApproveRequests: 'ApproveRequests',
+  HandleIncidents: 'HandleIncidents',
+  ViewReports: 'ViewReports',
+  ViewLiveMap: 'ViewLiveMap',
+  BroadcastNotify: 'BroadcastNotify',
+  ManagePermissions: 'ManagePermissions',
+  ViewAuditLogs: 'ViewAuditLogs',
 } as const

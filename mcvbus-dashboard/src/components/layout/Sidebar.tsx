@@ -18,21 +18,16 @@ import { cn } from '@/lib/utils'
 import { usePermission } from '@/hooks/usePermission'
 import { useUiStore } from '@/store/ui.store'
 import { Badge } from '@/components/ui/badge'
+import { PERMISSIONS } from '@/lib/constants'
 
 interface NavItem {
   label: string
   to: string
   icon: React.ElementType
-  permissionKey?: string
+  /** Any one of these grants access (OR). Omit to allow any authenticated user. */
+  permissionKeys?: string[]
   superAdminOnly?: boolean
   badge?: () => number
-}
-
-interface NavGroup {
-  label: string
-  items: NavItem[]
-  /** If any child is visible the group is shown */
-  permissionKey?: string
 }
 
 export function Sidebar() {
@@ -44,29 +39,30 @@ export function Sidebar() {
   )
 
   const mainNav: NavItem[] = [
-    { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
-    { label: 'Trips',     to: '/trips',     icon: ClipboardList },
+    { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard, permissionKeys: [PERMISSIONS.ViewLiveMap] },
+    { label: 'Trips',     to: '/trips',     icon: ClipboardList,   permissionKeys: [PERMISSIONS.ViewLiveMap, PERMISSIONS.ScheduleTrips] },
     {
       label: 'Requests',
       to: '/requests',
       icon: ClipboardList,
+      permissionKeys: [PERMISSIONS.ApproveRequests],
       badge: () => pendingCount,
     },
-    { label: 'Incidents', to: '/incidents', icon: AlertTriangle },
-    { label: 'Reports',   to: '/reports',   icon: BarChart3 },
+    { label: 'Incidents', to: '/incidents', icon: AlertTriangle, permissionKeys: [PERMISSIONS.HandleIncidents] },
+    { label: 'Reports',   to: '/reports',   icon: BarChart3,     permissionKeys: [PERMISSIONS.ViewReports] },
   ]
 
   const adminNav: NavItem[] = [
-    { label: 'Users', to: '/users', icon: Users, permissionKey: 'users.view' },
+    { label: 'Users', to: '/users', icon: Users, permissionKeys: [PERMISSIONS.ManageUsers] },
   ]
 
   const networkItems: NavItem[] = [
-    { label: 'Stops',  to: '/network/stops',  icon: MapPin, permissionKey: 'stops.view'  },
-    { label: 'Routes', to: '/network/routes', icon: Route,  permissionKey: 'routes.view' },
-    { label: 'Buses',  to: '/network/buses',  icon: Bus,    permissionKey: 'buses.view'  },
+    { label: 'Stops',  to: '/network/stops',  icon: MapPin, permissionKeys: [PERMISSIONS.ManageRoutes] },
+    { label: 'Routes', to: '/network/routes', icon: Route,  permissionKeys: [PERMISSIONS.ManageRoutes] },
+    { label: 'Buses',  to: '/network/buses',  icon: Bus,    permissionKeys: [PERMISSIONS.ManageBuses] },
   ]
   const visibleNetworkItems = networkItems.filter(
-    (item) => !item.permissionKey || can(item.permissionKey),
+    (item) => !item.permissionKeys || item.permissionKeys.some(can),
   )
 
   const systemNav: NavItem[] = [
@@ -75,7 +71,7 @@ export function Sidebar() {
   ]
 
   function NavItemLink({ item }: { item: NavItem }) {
-    if (item.permissionKey && !can(item.permissionKey)) return null
+    if (item.permissionKeys && !item.permissionKeys.some(can)) return null
     if (item.superAdminOnly && !isSuperAdmin()) return null
     const badgeCount = item.badge?.() ?? 0
     return (
@@ -153,7 +149,7 @@ export function Sidebar() {
         )}
 
         {/* Admin */}
-        {adminNav.some((item) => !item.permissionKey || can(item.permissionKey)) && (
+        {adminNav.some((item) => !item.permissionKeys || item.permissionKeys.some(can)) && (
           <div className="mt-4">
             <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
               Admin

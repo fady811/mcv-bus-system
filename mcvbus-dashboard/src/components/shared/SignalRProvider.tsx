@@ -191,7 +191,10 @@ export function SignalRProvider({ children }: { children: ReactNode }) {
         description: `Last seen ${payload.lastSeenAt}`,
         variant: 'default',
       })
-      queryClient.invalidateQueries({ queryKey: ['trips', 'live'] })
+      // Broad 'trips' invalidation (not just 'live') so the Trips list page
+      // status chip and StaleTripsPanel (queryKey ['trips','stale']) also
+      // refresh — both are siblings of 'live' under the 'trips' prefix.
+      queryClient.invalidateQueries({ queryKey: ['trips'] })
     })
 
     connection.on('TripAutoClosed', (_payload: TripAutoClosedPayload) => {

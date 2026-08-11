@@ -13,12 +13,13 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { usePagination } from '@/hooks/usePagination'
 import { usePermission } from '@/hooks/usePermission'
+import { PERMISSIONS } from '@/lib/constants'
 import { routesApi } from '@/api/routes.api'
 import type { ApiError, RouteDetail, RouteSummary } from '@/types/api.types'
 
 export default function RoutesPage() {
   const { can } = usePermission()
-  const canManage = can('routes.manage')
+  const canManage = can(PERMISSIONS.ManageRoutes)
   const queryClient = useQueryClient()
   const { page, pageSize, setPage } = usePagination()
 

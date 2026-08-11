@@ -4,10 +4,12 @@ import { usePermission } from '@/hooks/usePermission'
 
 interface ProtectedRouteProps {
   /**
-   * Optional permission key required to access this route.
-   * SuperAdmin always passes. If absent, any authenticated user passes.
+   * Permission key(s) required to access this route. A string[] passes if
+   * the user has ANY one of the keys (e.g. Trips: ViewLiveMap OR
+   * ScheduleTrips). SuperAdmin always passes. If absent, any authenticated
+   * user passes.
    */
-  permissionKey?: string
+  permissionKey?: string | string[]
   /**
    * Optional role requirement. Checked after permissionKey.
    */
@@ -39,7 +41,10 @@ export function ProtectedRoute({ permissionKey, role }: ProtectedRouteProps) {
   }
 
   // Permission check (SuperAdmin bypasses)
-  if (permissionKey && !can(permissionKey)) {
+  const requiredKeys = permissionKey === undefined
+    ? []
+    : Array.isArray(permissionKey) ? permissionKey : [permissionKey]
+  if (requiredKeys.length > 0 && !requiredKeys.some(can)) {
     return <Navigate to="/403" replace />
   }
 

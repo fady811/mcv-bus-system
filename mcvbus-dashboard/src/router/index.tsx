@@ -9,7 +9,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute'
 import { useAuthStore } from '@/store/auth.store'
-import { REFRESH_TOKEN_KEY } from '@/lib/constants'
+import { REFRESH_TOKEN_KEY, PERMISSIONS } from '@/lib/constants'
 import { authApi } from '@/api/auth.api'
 
 // ── Eager-loaded ──────────────────────────────────────────────────────────
@@ -70,19 +70,25 @@ const router = createBrowserRouter(
             },
             {
               path: 'trips',
-              element: (
-                <Suspense fallback={<PageLoader />}>
-                  <TripsListPage />
-                </Suspense>
-              ),
-            },
-            {
-              path: 'trips/:id',
-              element: (
-                <Suspense fallback={<PageLoader />}>
-                  <TripDetailPage />
-                </Suspense>
-              ),
+              element: <ProtectedRoute permissionKey={[PERMISSIONS.ViewLiveMap, PERMISSIONS.ScheduleTrips]} />,
+              children: [
+                {
+                  index: true,
+                  element: (
+                    <Suspense fallback={<PageLoader />}>
+                      <TripsListPage />
+                    </Suspense>
+                  ),
+                },
+                {
+                  path: ':id',
+                  element: (
+                    <Suspense fallback={<PageLoader />}>
+                      <TripDetailPage />
+                    </Suspense>
+                  ),
+                },
+              ],
             },
             {
               path: 'requests',
@@ -110,7 +116,7 @@ const router = createBrowserRouter(
             },
             {
               path: 'users',
-              element: <ProtectedRoute permissionKey="users.view" />,
+              element: <ProtectedRoute permissionKey={PERMISSIONS.ManageUsers} />,
               children: [
                 {
                   index: true,
@@ -124,7 +130,7 @@ const router = createBrowserRouter(
             },
             {
               path: 'network/stops',
-              element: <ProtectedRoute permissionKey="stops.view" />,
+              element: <ProtectedRoute permissionKey={PERMISSIONS.ManageRoutes} />,
               children: [
                 {
                   index: true,
@@ -138,7 +144,7 @@ const router = createBrowserRouter(
             },
             {
               path: 'network/routes',
-              element: <ProtectedRoute permissionKey="routes.view" />,
+              element: <ProtectedRoute permissionKey={PERMISSIONS.ManageRoutes} />,
               children: [
                 {
                   index: true,
@@ -152,7 +158,7 @@ const router = createBrowserRouter(
             },
             {
               path: 'network/buses',
-              element: <ProtectedRoute permissionKey="buses.view" />,
+              element: <ProtectedRoute permissionKey={PERMISSIONS.ManageBuses} />,
               children: [
                 {
                   index: true,

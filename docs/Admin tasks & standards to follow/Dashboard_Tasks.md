@@ -356,34 +356,34 @@
 
 ---
 
-## Phase 4 — Trips List (`/trips`)
+## Phase 4 — Trips List (`/trips`) ✅
 
 **Permission:** `ViewLiveMap` or `ScheduleTrips`
 
 ### API Calls
 
-- [ ] `GET /trips?date=&from=&to=&routeId=&driverId=&busId=&status=&page=&pageSize=25` — paginated trip list
+- [x] `GET /trips?date=&from=&to=&routeId=&driverId=&busId=&status=&page=&pageSize=25` — paginated trip list — UI filter bar exposes single-date + route/driver/bus/status; `from`/`to` range params are wired in `tripsApi.list()`/`TripListQuery` but no range-picker UI in Phase 4's filter bar spec
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `date?: DateOnly` (single date), `from?: DateOnly` (range start), `to?: DateOnly` (range end), `routeId?: int`, `driverId?: int`, `busId?: int`, `status?: string` (`Scheduled`, `InProgress`, `Completed`, `Cancelled`, `Stale`), `page: int`, `pageSize: int`
   - **Response 200:** `{ items: [{ tripId, routeId, routeName, busId, busPlate, driverId, driverName, tripDate, scheduledStart, actualStart, actualEnd, status }], page, pageSize, totalCount, totalPages }`
   - **Use:** Populate `PagedTable`. Status chips: Scheduled = grey, InProgress = blue + pulse, Completed = green, Cancelled = red, Stale = amber + pulse.
   - **Side effects:** None
 
-- [ ] `GET /trips/stale` — stale trips panel
+- [x] `GET /trips/stale` — stale trips panel
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** array of `TripSummaryDto`
   - **Use:** Populate the collapsible `StaleTripsPanel`. Each row shows route, driver, last signal time.
   - **Side effects:** None
 
-- [ ] `GET /routes` — route filter dropdown
+- [x] `GET /routes` — route filter dropdown
   - *(see Phase 3A for full details)*
   - **Use:** Populate route filter dropdown. Cache locally.
 
-- [ ] `GET /users?role=Driver&isActive=true` — driver filter dropdown
+- [x] `GET /users?role=Driver&isActive=true` — driver filter dropdown
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Use:** Populate driver filter dropdown in trip list and scheduling forms.
 
-- [ ] `POST /trips` — schedule new trip
+- [x] `POST /trips` — schedule new trip
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ routeId: int ✱, busId: int ✱, driverId: int ✱, tripDate: DateOnly ✱, scheduledStart: DateTimeOffset ✱ }`
   - **Response 201:** full `TripDetailDto` with `tripId`, `status: "Scheduled"`, `rowVersion`
@@ -392,7 +392,7 @@
     - `422 VALIDATION_ERROR` → field-level errors (e.g. "Driver must have the Driver role", "Scheduled start cannot be in the past")
   - **Side effects:** Toast "Trip scheduled" · Invalidate trips query · Close modal
 
-- [ ] `POST /trips/bulk` — bulk schedule recurring trips
+- [x] `POST /trips/bulk` — bulk schedule recurring trips
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ routeId: int ✱, busId: int ✱, driverId: int ✱, startDate: DateOnly ✱, endDate: DateOnly ✱, daysOfWeek: int[] ✱, departureTime: string ✱ ("HH:mm"), skipDates?: DateOnly[] }`
   - **Field details:** `daysOfWeek` uses 0 = Sunday, 1 = Monday, …, 6 = Saturday. `skipDates` are specific dates to exclude (e.g. holidays).
@@ -403,7 +403,7 @@
     - `422` → validation errors
   - **Side effects:** Toast "Bulk schedule created: {created} trips" · Invalidate trips query · Close modal
 
-- [ ] `PUT /trips/{id}` — edit a scheduled trip
+- [x] `PUT /trips/{id}` — edit a scheduled trip — note: the 409 concurrency-conflict diff (`lastModifiedBy`/`lastModifiedAt`/`fields[]`/`currentRowVersion`) comes back as top-level properties on the error body, not nested under a `conflict` key as this doc's wording implies; verified live and fixed in `ApiError`
   - **Headers:** `Authorization: Bearer <accessToken>`, `If-Match: "<rowVersion>"` ✱
   - **Request:** `{ routeId: int ✱, busId: int ✱, driverId: int ✱, tripDate: DateOnly ✱, scheduledStart: DateTimeOffset ✱ }`
   - **Response 200:** updated `TripDetailDto` with new `rowVersion`
@@ -415,7 +415,7 @@
     - `409 CONFLICT` → Either row version mismatch (concurrent edit) or scheduling conflict. If row version mismatch: show field-level diff dialog with `lastModifiedBy`, `lastModifiedAt`, `fields[]`, `currentRowVersion`. User can review and re-submit with the new `rowVersion`.
   - **Side effects:** Toast "Trip updated" · Invalidate trips query · Close modal · Update `useRowVersion` cache
 
-- [ ] `DELETE /trips/{id}` — cancel a scheduled trip
+- [x] `DELETE /trips/{id}` — cancel a scheduled trip
   - **Headers:** `Authorization: Bearer <accessToken>`, `If-Match: "<rowVersion>"` ✱
   - **Response:** `204 No Content`
   - **Errors:**
@@ -424,7 +424,7 @@
     - `409 CONFLICT` → "This trip has already started or been completed and cannot be cancelled"
   - **Side effects:** Toast "Trip cancelled" · Invalidate trips query · Close confirm dialog
 
-- [ ] `POST /trips/{id}/force-end` — force-end a stale trip
+- [x] `POST /trips/{id}/force-end` — force-end a stale trip
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ reason: string ✱, actualEnd: DateTimeOffset ✱ }`
   - **Response 200:** updated `TripDetailDto` with `status: "Completed"`
@@ -435,21 +435,21 @@
 
 ### SignalR Events
 
-- [ ] `TripStarted` → update row status chip to InProgress
-- [ ] `TripEnded` → update row status chip to Completed
-- [ ] `TripStale` → amber indicator on row + add to stale panel
-- [ ] `TripAutoClosed` → update row to Completed
+- [x] `TripStarted` → update row status chip to InProgress — via broad `['trips']` query invalidation + refetch, not an in-place local mutation (same pattern as the rest of the app)
+- [x] `TripEnded` → update row status chip to Completed — same invalidation pattern
+- [x] `TripStale` → amber indicator on row + add to stale panel — `SignalRProvider`'s handler only invalidated `['trips','live']`, missing `['trips']`/`['trips','stale']`; fixed
+- [x] `TripAutoClosed` → update row to Completed
 
 ### Screen Components
 
-- [ ] `PagedTable` with columns: Date, Route, Driver, Bus, Scheduled Start, Status, Actions (Edit / Cancel / Force-End)
-- [ ] Filter bar: date picker, route dropdown, driver dropdown, bus dropdown, status pills
-- [ ] `TripScheduleModal` — route / bus / driver / date / time pickers. Bus picker uses `GET /buses/available?at=...` filtered to selected time. Driver picker uses `GET /users?role=Driver&isActive=true`. 409 conflict shown inline identifying the conflicting resource.
-- [ ] `BulkScheduleModal` — date range pickers + days of week checkboxes (Mon–Sun) + skip dates date picker. Show per-date skip reasons in result summary.
-- [ ] `ForceEndModal` — reason text area (required) + actual end datetime picker
-- [ ] `StaleTripsPanel` — collapsible panel above the table, `LivePulseRing` amber on each row, "Force End" action per row
-- [ ] `EditTripModal` — same fields as schedule modal. On 409 concurrency conflict: show field-level diff (`EditConflictDialog`) with old vs. current values, `lastModifiedBy`, `lastModifiedAt`. User can "Use current values and retry" or "Cancel".
-- [ ] FAB: "+ Schedule Trip"
+- [x] `PagedTable` with columns: Date, Route, Driver, Bus, Scheduled Start, Status, Actions (Edit / Cancel / Force-End)
+- [x] Filter bar: date picker, route dropdown, driver dropdown, bus dropdown, status pills
+- [x] `TripScheduleModal` — route / bus / driver / date / time pickers. Bus picker uses `GET /buses/available?at=...` filtered to selected time. Driver picker uses `GET /users?role=Driver&isActive=true`. 409 conflict shown inline identifying the conflicting resource.
+- [x] `BulkScheduleModal` — date range pickers + days of week checkboxes (Mon–Sun) + skip dates date picker. Show per-date skip reasons in result summary.
+- [x] `ForceEndModal` — reason text area (required) + actual end datetime picker
+- [x] `StaleTripsPanel` — collapsible panel above the table, `LivePulseRing` amber on each row, "Force End" action per row
+- [x] `EditTripModal` — same fields as schedule modal. On 409 concurrency conflict: show field-level diff (`EditConflictDialog`) with old vs. current values, `lastModifiedBy`, `lastModifiedAt`. User can "Use current values and retry" or "Cancel".
+- [x] FAB: "+ Schedule Trip" — top-right header button (same convention as Stops/Routes/Buses FABs from Phase 3A), not a literal floating corner button
 
 ---
 

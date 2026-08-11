@@ -14,13 +14,14 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { usePagination } from '@/hooks/usePagination'
 import { usePermission } from '@/hooks/usePermission'
+import { PERMISSIONS } from '@/lib/constants'
 import { busesApi } from '@/api/buses.api'
 import { BusStatus, BUS_STATUS_LABELS } from '@/types/enums'
 import type { ApiError, BusDto } from '@/types/api.types'
 
 export default function BusesPage() {
   const { can } = usePermission()
-  const canManage = can('buses.manage')
+  const canManage = can(PERMISSIONS.ManageBuses)
   const queryClient = useQueryClient()
   const { page, pageSize, setPage } = usePagination()
 

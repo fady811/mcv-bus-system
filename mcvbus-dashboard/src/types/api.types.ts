@@ -22,26 +22,32 @@ export interface PagedResult<T> {
   totalPages: number
 }
 
-/** RFC 7807 Problem Details shape returned by every error response */
+/**
+ * RFC 7807 Problem Details shape returned by every error response.
+ *
+ * On a 409 CONCURRENCY_CONFLICT (row version mismatch), the backend puts the
+ * diff fields directly on this object — NOT nested under a `conflict` key.
+ * Verified live against POST/PUT /trips with a stale If-Match:
+ *   { ..., code: "CONCURRENCY_CONFLICT", lastModifiedBy, lastModifiedAt,
+ *     currentRowVersion, fields: [{ field, submittedValue, currentValue }] }
+ */
 export interface ApiError {
   type: string
   title: string
   status: number
   code: string
   errors?: Record<string, string[]>
-  /** Populated on 409 concurrency conflicts — field-level diff */
-  conflict?: ConcurrencyConflict
+  /** Populated only when code === 'CONCURRENCY_CONFLICT' */
+  lastModifiedBy?: string | null
+  lastModifiedAt?: string | null
+  currentRowVersion?: string
+  fields?: ConcurrencyConflictField[]
 }
 
-export interface ConcurrencyConflict {
-  lastModifiedBy: string
-  lastModifiedAt: string
-  currentRowVersion: string
-  fields: Array<{
-    field: string
-    submitted: unknown
-    current: unknown
-  }>
+export interface ConcurrencyConflictField {
+  field: string
+  submittedValue: unknown
+  currentValue: unknown
 }
 
 // ── Auth ───────────────────────────────────────────────────────────────────
