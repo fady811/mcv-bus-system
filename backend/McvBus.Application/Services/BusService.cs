@@ -14,7 +14,7 @@ public class BusService : IBusService
 
     public BusService(AppDbContext db) => _db = db;
 
-    public async Task<IReadOnlyList<BusDto>> GetBusesAsync(BusListQuery query, CancellationToken ct = default)
+    public async Task<PagedResult<BusDto>> GetBusesAsync(BusListQuery query, CancellationToken ct = default)
     {
         var q = _db.Buses.AsQueryable();
 
@@ -30,10 +30,24 @@ public class BusService : IBusService
             q = q.Where(b => b.PlateNumber.ToLower().Contains(s));
         }
 
-        return await q
+        var totalCount = await q.CountAsync(ct);
+        var page = Math.Max(1, query.Page);
+        var size = Math.Clamp(query.PageSize, 1, 100);
+
+        var items = await q
             .OrderBy(b => b.PlateNumber)
+            .Skip((page - 1) * size)
+            .Take(size)
             .Select(b => new BusDto(b.BusId, b.PlateNumber, b.Capacity, b.IsBackup, b.Status, b.CreatedAt))
             .ToListAsync(ct);
+
+        return new PagedResult<BusDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = size,
+        };
     }
 
     public async Task<IReadOnlyList<BusDto>> GetAvailableBusesAsync(BusAvailableQuery query, CancellationToken ct = default)

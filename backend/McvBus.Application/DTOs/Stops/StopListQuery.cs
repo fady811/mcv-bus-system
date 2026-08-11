@@ -4,5 +4,7 @@ public record StopListQuery(
     string? Search,
     decimal? NearLat,
     decimal? NearLng,
-    decimal? RadiusKm
+    decimal? RadiusKm,
+    int Page = 1,
+    int PageSize = 25
 );

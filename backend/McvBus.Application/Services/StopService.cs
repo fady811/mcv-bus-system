@@ -18,7 +18,7 @@ public class StopService : IStopService
         _cache = cache;
     }
 
-    public async Task<IReadOnlyList<StopDto>> GetStopsAsync(StopListQuery query, CancellationToken ct = default)
+    public async Task<PagedResult<StopDto>> GetStopsAsync(StopListQuery query, CancellationToken ct = default)
     {
         var all = _cache.Get<IReadOnlyList<StopDto>>(CacheKeys.StopList());
         if (all is null)
@@ -46,7 +46,17 @@ public class StopService : IStopService
             result = result.Where(st => HaversineKm(lat, lng, (double)st.Latitude, (double)st.Longitude) <= r);
         }
 
-        return result.ToList();
+        var filtered = result.ToList();
+        var page = Math.Max(1, query.Page);
+        var size = Math.Clamp(query.PageSize, 1, 100);
+
+        return new PagedResult<StopDto>
+        {
+            Items = filtered.Skip((page - 1) * size).Take(size).ToList(),
+            TotalCount = filtered.Count,
+            Page = page,
+            PageSize = size,
+        };
     }
 
     public async Task<StopDto> GetStopByIdAsync(int stopId, CancellationToken ct = default)

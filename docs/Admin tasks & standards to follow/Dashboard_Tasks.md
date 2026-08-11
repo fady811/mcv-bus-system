@@ -167,7 +167,7 @@
 
 ---
 
-## Phase 3A — Network Management (`/stops`, `/routes`, `/buses`)
+## Phase 3A — Network Management (`/stops`, `/routes`, `/buses`) ✅
 
 **Permission:** `ManageRoutes` (stops + routes) · `ManageBuses` (buses)
 
@@ -175,14 +175,14 @@
 
 #### API Calls
 
-- [ ] `GET /stops?search=&page=&pageSize=25` — paginated stop list
+- [x] `GET /stops?search=&page=&pageSize=25` — paginated stop list
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `search?: string` (filter by stop name), `page: int`, `pageSize: int`
   - **Response 200:** `{ items: [{ stopId, stopName, latitude, longitude, geofenceRadius }], page, pageSize, totalCount, totalPages }`
   - **Use:** Populate `PagedTable`. Show stop name, coordinates (truncated to 4 decimals), geofence radius in metres.
   - **Side effects:** None
 
-- [ ] `GET /stops/{id}` — single stop detail
+- [x] `GET /stops/{id}` — single stop detail
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ stopId, stopName, latitude, longitude, geofenceRadius }`
   - **Use:** Populate edit form.
@@ -190,7 +190,7 @@
     - `404 NOT_FOUND` → "Stop not found"
   - **Side effects:** None
 
-- [ ] `POST /stops` — create a new bus stop
+- [x] `POST /stops` — create a new bus stop
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ stopName: string ✱, latitude: decimal ✱, longitude: decimal ✱, geofenceRadius: int ✱ }`
   - **Field validation:** `latitude` -90 to 90, `longitude` -180 to 180, `geofenceRadius` 100–2000 metres
@@ -199,7 +199,7 @@
     - `422 VALIDATION_ERROR` → field-level errors (e.g. "Geofence radius must be between 100 and 2000")
   - **Side effects:** Toast "Stop created" · Invalidate stops query · Close modal
 
-- [ ] `PUT /stops/{id}` — update a stop
+- [x] `PUT /stops/{id}` — update a stop
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** same shape as `POST /stops`
   - **Response 200:** updated `StopDto`
@@ -208,7 +208,7 @@
     - `422 VALIDATION_ERROR` → field-level errors
   - **Side effects:** Toast "Stop updated" · Invalidate stops query · Close modal
 
-- [ ] `DELETE /stops/{id}` — soft-delete a stop
+- [x] `DELETE /stops/{id}` — soft-delete a stop
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response:** `204 No Content`
   - **Errors:**
@@ -218,24 +218,24 @@
 
 #### Screen Components
 
-- [ ] `PagedTable` — columns: Name, Latitude, Longitude, Geofence Radius (m), Actions (Edit / Delete)
-- [ ] Search bar for stop name filtering
-- [ ] `StopFormModal` — create/edit form with map picker for coordinates. Click on map to set lat/lng. Geofence radius slider (100–2000 m) with circle preview on map.
-- [ ] `DeleteConfirmDialog` — "Delete stop {name}?" · 409 error shown inline
-- [ ] FAB: "+ Add Stop"
+- [x] `PagedTable` — columns: Name, Latitude, Longitude, Geofence Radius (m), Actions (Edit / Delete)
+- [x] Search bar for stop name filtering
+- [x] `StopFormModal` — create/edit form with map picker for coordinates. Click on map to set lat/lng. Geofence radius slider (100–2000 m) with circle preview on map.
+- [x] `DeleteConfirmDialog` — "Delete stop {name}?" · 409 error shown inline
+- [x] FAB: "+ Add Stop"
 
 ### Routes (`/routes`)
 
 #### API Calls
 
-- [ ] `GET /routes?search=&direction=&isActive=&page=&pageSize=25` — paginated route list
+- [x] `GET /routes?search=&direction=&isActive=&page=&pageSize=25` — paginated route list
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `search?: string`, `direction?: byte` (1 = inbound, 2 = outbound), `isActive?: bool`, `page: int`, `pageSize: int`
   - **Response 200:** `{ items: [{ routeId, routeName, direction, isActive }], page, pageSize, totalCount, totalPages }`
   - **Use:** Populate `PagedTable`. Show direction as "→ MCV" (inbound) or "MCV →" (outbound).
   - **Side effects:** None
 
-- [ ] `GET /routes/{id}` — route detail with ordered stops
+- [x] `GET /routes/{id}` — route detail with ordered stops
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ routeId, routeName, direction, isActive, stops: [{ routeStopId, stopId, stopName, stopOrder, scheduledTime }] }`
   - **Use:** Show route detail page or populate edit form. Display stops as an ordered list with scheduled times.
@@ -243,7 +243,7 @@
     - `404 NOT_FOUND` → "Route not found"
   - **Side effects:** None
 
-- [ ] `POST /routes` — create a new route with stops
+- [x] `POST /routes` — create a new route with stops
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ routeName: string ✱, direction: byte ✱, isActive: bool ✱, stops: [{ stopId: int ✱, stopOrder: int ✱, scheduledTime: string ✱ ("HH:mm") }] ✱ }`
   - **Validation rules:**
@@ -256,7 +256,7 @@
     - `422 VALIDATION_ERROR` → field-level errors (e.g. "Scheduled times must increase monotonically")
   - **Side effects:** Toast "Route created" · Invalidate routes query · Close modal
 
-- [ ] `PUT /routes/{id}` — update route and stop list
+- [x] `PUT /routes/{id}` — update route and stop list
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** same shape as `POST /routes`
   - **Response 200:** updated `RouteDetailDto`
@@ -266,7 +266,7 @@
     - `422 VALIDATION_ERROR` → field-level errors
   - **Side effects:** Toast "Route updated" · Invalidate routes query · Close modal
 
-- [ ] `DELETE /routes/{id}` — soft-delete a route
+- [x] `DELETE /routes/{id}` — soft-delete a route
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response:** `204 No Content`
   - **Errors:**
@@ -276,25 +276,25 @@
 
 #### Screen Components
 
-- [ ] `PagedTable` — columns: Name, Direction (inbound/outbound badge), Active (green/grey chip), Stop Count, Actions (View / Edit / Delete)
-- [ ] Filter bar: search, direction filter, active toggle
-- [ ] `RouteFormModal` — name, direction (radio: Inbound / Outbound), active toggle. Ordered stop list builder: add stops from `GET /stops` dropdown, drag to reorder, set `scheduledTime` per stop (time input). Map preview showing stop markers + polyline.
-- [ ] `RouteDetailDrawer` — right slide-over showing the ordered stop list with scheduled times on a map
-- [ ] `DeleteConfirmDialog` — 409 error shown inline
-- [ ] FAB: "+ Add Route"
+- [ ] `PagedTable` — columns: Name, Direction (inbound/outbound badge), Active (green/grey chip), Stop Count, Actions (View / Edit / Delete) — **built without Stop Count**: `GET /routes` doesn't return a stop count, so the column was omitted rather than faked
+- [x] Filter bar: search, direction filter, active toggle
+- [x] `RouteFormModal` — name, direction (radio: Inbound / Outbound), active toggle. Ordered stop list builder: add stops from `GET /stops` dropdown, drag to reorder, set `scheduledTime` per stop (time input). Map preview showing stop markers + polyline.
+- [x] `RouteDetailDrawer` — right slide-over showing the ordered stop list with scheduled times on a map
+- [x] `DeleteConfirmDialog` — 409 error shown inline
+- [x] FAB: "+ Add Route"
 
 ### Buses (`/buses`)
 
 #### API Calls
 
-- [ ] `GET /buses?status=&isBackup=&search=&page=&pageSize=25` — paginated bus list
+- [x] `GET /buses?status=&isBackup=&search=&page=&pageSize=25` — paginated bus list
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `status?: string` (`Available`, `OnTrip`, `Maintenance`, `OutOfService`), `isBackup?: bool`, `search?: string` (plate number), `page: int`, `pageSize: int`
   - **Response 200:** `{ items: [{ busId, plateNumber, capacity, isBackup, status, createdAt }], page, pageSize, totalCount, totalPages }`
   - **Use:** Populate `PagedTable`. Status chips: Available = green, OnTrip = blue, Maintenance = amber, OutOfService = grey.
   - **Side effects:** None
 
-- [ ] `GET /buses/{id}` — single bus detail
+- [x] `GET /buses/{id}` — single bus detail
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ busId, plateNumber, capacity, isBackup, status, createdAt }`
   - **Use:** Populate edit form.
@@ -302,7 +302,7 @@
     - `404 NOT_FOUND` → "Bus not found"
   - **Side effects:** None
 
-- [ ] `POST /buses` — register a new bus
+- [x] `POST /buses` — register a new bus
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ plateNumber: string ✱, capacity: int ✱, isBackup: bool ✱, status: string ✱ }`
   - **Field details:** `status` should default to `"Available"` for new buses. `plateNumber` must be unique.
@@ -312,7 +312,7 @@
     - `422 VALIDATION_ERROR` → field-level errors
   - **Side effects:** Toast "Bus registered" · Invalidate buses query · Close modal
 
-- [ ] `PUT /buses/{id}` — update bus details
+- [x] `PUT /buses/{id}` — update bus details
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** same shape as `POST /buses`
   - **Response 200:** updated `BusDto`
@@ -321,7 +321,7 @@
     - `409 CONFLICT` → "Plate number already in use by another bus"
   - **Side effects:** Toast "Bus updated" · Invalidate buses query · Close modal
 
-- [ ] `DELETE /buses/{id}` — soft-delete a bus
+- [x] `DELETE /buses/{id}` — soft-delete a bus
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response:** `204 No Content`
   - **Errors:**
@@ -329,7 +329,7 @@
     - `409 CONFLICT` → "This bus is currently on an active trip and cannot be deleted"
   - **Side effects:** Toast "Bus removed from fleet" · Invalidate buses query · Close confirm dialog
 
-- [ ] `PATCH /buses/{id}/status` — change bus operational status
+- [x] `PATCH /buses/{id}/status` — change bus operational status
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ status: string ✱, note?: string }`
   - **Field details:** `status` is one of `"Available"`, `"OnTrip"`, `"Maintenance"`, `"OutOfService"`. `note` is an optional reason (e.g. "Scheduled service — engine oil change").
@@ -338,7 +338,7 @@
     - `404 NOT_FOUND` → "Bus not found"
   - **Side effects:** Toast "Bus status updated to {status}" · Invalidate buses query
 
-- [ ] `GET /buses/available?at=&isBackup=` — available buses at a given time (used by trip scheduling)
+- [x] `GET /buses/available?at=&isBackup=` — available buses at a given time (used by trip scheduling) — client call implemented (`busesApi.available`); not yet wired to a picker UI, that lands with the Phase 4 trip scheduling modal
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `at: DateTimeOffset ✱` (URL-encoded), `isBackup?: bool`
   - **Response 200:** array of `BusDto`
@@ -347,12 +347,12 @@
 
 #### Screen Components
 
-- [ ] `PagedTable` — columns: Plate Number, Capacity, Backup (yes/no badge), Status (colour chip), Created At, Actions (Edit / Status / Delete)
-- [ ] Filter bar: status dropdown, backup toggle, plate number search
-- [ ] `BusFormModal` — create/edit form: plate number, capacity (number input ≥ 1), backup toggle, status select
-- [ ] `StatusChangeModal` — quick status change: status dropdown + optional note field. Used for putting a bus into/out of maintenance.
-- [ ] `DeleteConfirmDialog` — 409 error shown inline
-- [ ] FAB: "+ Add Bus"
+- [x] `PagedTable` — columns: Plate Number, Capacity, Backup (yes/no badge), Status (colour chip), Created At, Actions (Edit / Status / Delete)
+- [x] Filter bar: status dropdown, backup toggle, plate number search
+- [x] `BusFormModal` — create/edit form: plate number, capacity (number input ≥ 1), backup toggle, status select
+- [x] `StatusChangeModal` — quick status change: status dropdown + optional note field. Used for putting a bus into/out of maintenance.
+- [x] `DeleteConfirmDialog` — 409 error shown inline
+- [x] FAB: "+ Add Bus"
 
 ---
 

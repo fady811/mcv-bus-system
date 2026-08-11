@@ -281,11 +281,17 @@ export function SignalRProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    void start()
+    const startPromise = start()
 
     return () => {
-      void connection.stop()
       connectionRef.current = null
+      // Never call stop() while start() is still in flight — the SignalR
+      // client logs "Failed to start the HttpConnection before stop() was
+      // called" and can leave the socket in a bad state. This race fires
+      // on every dev-mode load because React 18 StrictMode mounts, cleans
+      // up, then re-mounts each effect once. start() above always settles
+      // (it catches internally) so waiting for it before stopping is safe.
+      void startPromise.then(() => connection.stop())
     }
   }, [accessToken]) // restart connection when token changes (login/logout)
 

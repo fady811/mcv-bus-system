@@ -9,12 +9,16 @@ export enum TripStatus {
   Stale = 4,
 }
 
-export enum BusStatus {
-  Available = 0,
-  OnTrip = 1,
-  Maintenance = 2,
-  OutOfService = 3,
-}
+// BusStatus is NOT a numeric enum on the wire — the backend serializes all
+// enums by name via a global JsonStringEnumConverter (see McvBus.Api
+// Program.cs). Model it as a string union, not a TS numeric enum.
+export const BusStatus = {
+  Available: 'Available',
+  OnTrip: 'OnTrip',
+  Maintenance: 'Maintenance',
+  OutOfService: 'OutOfService',
+} as const
+export type BusStatus = (typeof BusStatus)[keyof typeof BusStatus]
 
 export enum IncidentType {
   Breakdown = 1,

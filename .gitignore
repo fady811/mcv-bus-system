@@ -41,3 +41,4 @@ mcvbus-dashboard/.env
 mcvbus-dashboard/.env.local
 mcvbus-dashboard/.env.production
 mcvbus-dashboard/coverage/
+mcvbus-dashboard/*.tsbuildinfo

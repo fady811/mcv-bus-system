@@ -18,7 +18,7 @@ public class RouteService : IRouteService
         _cache = cache;
     }
 
-    public async Task<IReadOnlyList<RouteSummaryDto>> GetRoutesAsync(RouteListQuery query, CancellationToken ct = default)
+    public async Task<PagedResult<RouteSummaryDto>> GetRoutesAsync(RouteListQuery query, CancellationToken ct = default)
     {
         var q = _db.Routes.AsQueryable();
 
@@ -34,10 +34,24 @@ public class RouteService : IRouteService
             q = q.Where(r => r.RouteName.ToLower().Contains(s));
         }
 
-        return await q
+        var totalCount = await q.CountAsync(ct);
+        var page = Math.Max(1, query.Page);
+        var size = Math.Clamp(query.PageSize, 1, 100);
+
+        var items = await q
             .OrderBy(r => r.RouteName)
+            .Skip((page - 1) * size)
+            .Take(size)
             .Select(r => new RouteSummaryDto(r.RouteId, r.RouteName, r.Direction, r.IsActive))
             .ToListAsync(ct);
+
+        return new PagedResult<RouteSummaryDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = size,
+        };
     }
 
     public async Task<RouteDetailDto> GetRouteByIdAsync(int routeId, CancellationToken ct = default)
