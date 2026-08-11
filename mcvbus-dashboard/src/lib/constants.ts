@@ -28,8 +28,12 @@ export const API = {
   USER_BY_ID: (id: number) => `/users/${id}`,
   USER_PERMISSIONS: (id: number) => `/users/${id}/permissions`,
   USER_ROUTES: (id: number) => `/users/${id}/routes`,
-  USER_DEACTIVATE: (id: number) => `/users/${id}/deactivate`,
-  USER_REACTIVATE: (id: number) => `/users/${id}/reactivate`,
+  // No dedicated activate/deactivate endpoints exist on the backend — that
+  // dropped USER_DEACTIVATE/USER_REACTIVATE pair pointed at routes that were
+  // never implemented. Toggle isActive via PUT /users/{id} instead.
+
+  // Permissions
+  PERMISSIONS_CATALOG: '/permissions',
 
   // Stops
   STOPS: '/stops',
@@ -98,7 +102,10 @@ export const API = {
   // Dashboard
   DASHBOARD_SUMMARY: '/dashboard/summary',
   DASHBOARD_ALERTS: '/dashboard/alerts',
-  DRIVER_RATINGS: (id: number) => `/drivers/${id}/ratings`,
+  // Real route is /drivers/{id}/rating-summary — verified against
+  // DriversController.cs. The old constant pointed at /drivers/{id}/ratings,
+  // which doesn't exist.
+  DRIVER_RATING_SUMMARY: (id: number) => `/drivers/${id}/rating-summary`,
 
   // Audit Logs
   AUDIT_LOGS: '/audit-logs',

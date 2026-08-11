@@ -572,27 +572,41 @@ Also fixed while here, not scoped to Incidents specifically: `StatusChip`'s seve
 
 ---
 
-## Phase 8 — Reports (`/reports`)
+## Phase 8 — Reports (`/reports`) ✅
 
 **Permission:** `ViewReports`
 
+> **Backend gap fixed this phase:** none of the report endpoints accepted `from`/`to`
+> at all before this phase — `ReportsController` only bound `format`, and
+> `ReportService`/`AttendanceReportQuery` had no date params anywhere. Added
+> `DateOnly? from, DateOnly? to` end-to-end (interface → service → controller) for
+> Punctuality, Driver, Route, Incidents, and `From`/`To` on `AttendanceReportQuery`,
+> since the doc's required `DateRangePicker` would otherwise have been decorative.
+> Verified live with curl — `TripPunctuality` is backed by SQL view
+> `vw_TripPunctuality`, which has a `TripDate` column, so filtering was feasible.
+>
+> Punctuality legitimately returns `{"totalTrips":0,...}` regardless of date
+> range in the current test DB — the view only includes trips that have actually
+> started, and every seeded trip is still `Scheduled`/`Cancelled`. Confirmed via
+> `/reports/incidents` returning real data on the same request. Not a bug.
+
 ### API Calls
 
-- [ ] `GET /reports/punctuality?from=&to=` — Punctuality tab
+- [x] `GET /reports/punctuality?from=&to=` — Punctuality tab
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `from?: DateOnly`, `to?: DateOnly`, `format?: string` (`json` default, `csv` for export)
-  - **Response 200:** `{ totalTrips, onTimeTrips, onTimeRate (0–1), averageDelayMinutes, byRoute: [{ routeId, routeName, onTimeRate, avgDelayMinutes }] }`
+  - **Response 200:** `{ totalTrips, onTimeTrips, onTimeRate (0–1), averageDelayMinutes, byRoute: [{ routeId, routeName, onTimeRate, avgDelayMinutes }] }` — matches `PunctualityReportDto` exactly
   - **Use:** Show `onTimeRate` as percentage in a `GlassCard`. Render `byRoute` as a Recharts `BarChart` with on-time rate per route. Click a bar → drill into `GET /reports/routes/{id}`.
   - **Side effects:** None
 
-- [ ] `GET /reports/routes/{id}?from=&to=` — per-route drill down
+- [x] `GET /reports/routes/{id}?from=&to=` — per-route drill down
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `from?: DateOnly`, `to?: DateOnly`, `format?: string`
-  - **Response 200:** `{ routeId, routeName, totalTrips, onTimeRate, byStop: [{ stopId, stopName, avgDelayMinutes }] }`
+  - **Response 200:** `{ routeId, routeName, totalTrips, onTimeRate, byStop: [{ stopId, stopName, avgDelayMinutes }] }` — `byStop` is **permanently `[]`** right now (`RouteService` comment: "Per-stop delay requires TripStopArrivals (Phase 7) — stubbed until then"). UI shows an honest "No per-stop delay data yet" message instead of a fake empty chart.
   - **Use:** Show per-stop delay breakdown as a horizontal bar chart. Identify problematic stops.
   - **Side effects:** None
 
-- [ ] `GET /reports/drivers/{id}?from=&to=` — per-driver drill down
+- [x] `GET /reports/drivers/{id}?from=&to=` — per-driver drill down
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `from?: DateOnly`, `to?: DateOnly`, `format?: string`
   - **Response 200:** `{ driverId, driverName, totalTrips, onTimeRate, averageDelayMinutes, incidentCount, averageRating }`
@@ -601,64 +615,76 @@ Also fixed while here, not scoped to Incidents specifically: `StatusChip`'s seve
     - `404 NOT_FOUND` → "Driver not found"
   - **Side effects:** None
 
-- [ ] `GET /drivers/{id}/rating-summary?from=&to=` — driver rating distribution
+- [x] `GET /drivers/{id}/rating-summary?from=&to=` — driver rating distribution
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `from?: DateOnly`, `to?: DateOnly`
   - **Response 200:** `{ averageDriverRating, totalRatings, distribution: { "1": int, "2": int, "3": int, "4": int, "5": int } }`
   - **Use:** Show star distribution bar chart in driver detail view. Average rating as large number with star icon.
   - **Side effects:** None
+  - **Note:** the old `DRIVER_RATINGS` frontend constant pointed at a nonexistent `/drivers/{id}/ratings` route; renamed to `DRIVER_RATING_SUMMARY` pointing at the real path (confirmed unused elsewhere before renaming).
 
-- [ ] `GET /reports/attendance?routeId=&groupBy=day&from=&to=` — Attendance tab
+- [x] `GET /reports/attendance?routeId=&groupBy=day&from=&to=` — Attendance tab
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `routeId?: int`, `groupBy?: string` (`day` default, `route`), `from?: DateOnly`, `to?: DateOnly`, `format?: string`
   - **Response 200:** `{ totalRecords, presentCount, absentCount, notifiedAbsenceCount, attendanceRate (0–1), groups: [{ groupKey, present, absent, notifiedAbsence }] }`
   - **Use:** Render `groups` as a Recharts `LineChart` (grouped by day) or `BarChart` (grouped by route). Show `attendanceRate` as percentage KPI card.
   - **Side effects:** None
 
-- [ ] `GET /reports/incidents?from=&to=` — Incidents tab
+- [x] `GET /reports/incidents?from=&to=` — Incidents tab
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `from?: DateOnly`, `to?: DateOnly`, `format?: string`
   - **Response 200:** `{ totalIncidents, openIncidents, meanTimeToResolutionMinutes, byType: [{ type, count }], bySeverity: [{ severity, count }] }`
   - **Use:** Render `byType` as a `PieChart`, `bySeverity` as a `BarChart`. Show `meanTimeToResolutionMinutes` as a stat card.
   - **Side effects:** None
 
-- [ ] `GET /eta/segments` — Segments tab *(⚠ backend Phase 7 — not yet available)*
+- [ ] `GET /eta/segments` — Segments tab *(⚠ still not available — no `/eta/segments` route exists anywhere in the backend, confirmed by search across all controllers. Shown as an honest placeholder card, not implemented.)*
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** learned travel times table by segment + hour slot
   - **Use:** Display as a data table with from-stop, to-stop, day-of-week, hour, average minutes, P85 minutes, sample count.
   - **Side effects:** None
 
-- [ ] CSV Export — append `?format=csv` to any report endpoint
+- [x] CSV Export — append `?format=csv` to any report endpoint
   - **Implementation:** Fetch with Axios (to include auth header), receive as Blob, create a temporary URL, trigger download. Do NOT use `<a href>` — the auth header would be missing.
   - **Side effects:** File download triggered in browser
 
 ### Screen Components
 
-- [ ] Tab bar: Punctuality | Attendance | Incidents | Segments
-- [ ] `DateRangePicker` — shared, synced to URL params (`from`, `to`)
-- [ ] `ExportButton` — constructs CSV URL, fetches with Axios (`responseType: 'blob'`), triggers Blob download
-- [ ] **Punctuality tab:** on-time rate `GlassCard`, Recharts `BarChart` by route, clickable → route detail
-- [ ] **Attendance tab:** Recharts `LineChart` grouped by day/week, route filter dropdown
-- [ ] **Incidents tab:** `PieChart` by type, `BarChart` by severity, mean-time-to-resolution stat card
-- [ ] **Segments tab:** learned travel times table by segment + hour slot *(show "No segment data yet" until backend delivers Phase 7)*
-- [ ] Driver lookup — search by name/number → `GET /reports/drivers/{id}` → rating distribution (`GET /drivers/{id}/rating-summary`) + punctuality
+- [x] Tab bar: Punctuality | Attendance | Incidents | Segments
+- [x] `DateRangePicker` — shared, synced to URL params (`from`, `to`) via a `useDateRange` hook (extracted to its own file per React_Standards.md to avoid a fast-refresh lint warning from co-exporting a hook and a component)
+- [x] `ExportButton` — constructs CSV URL, fetches with Axios (`responseType: 'blob'`), triggers Blob download
+- [x] **Punctuality tab:** on-time rate `GlassCard`, Recharts `BarChart` by route, clickable → route detail
+- [x] **Attendance tab:** Recharts `LineChart` grouped by day/week, route filter dropdown
+- [x] **Incidents tab:** `PieChart` by type, `BarChart` by severity, mean-time-to-resolution stat card
+- [ ] **Segments tab:** learned travel times table by segment + hour slot — shows "No segment data yet" placeholder since the endpoint doesn't exist
+- [x] Driver lookup — search by name/number → `GET /reports/drivers/{id}` → rating distribution (`GET /drivers/{id}/rating-summary`) + punctuality
 
 ---
 
-## Phase 9 — Users Management (`/users`)
+## Phase 9 — Users Management (`/users`) ✅
 
 **Permission:** `ManageUsers` (SuperAdmin has all permissions implicitly)
 
+> **Real gating is finer-grained than the doc implies.** `GET /permissions` and
+> `GET /users/{id}/permissions` require **`ManagePermissions`**, not `ManageUsers`
+> (verified against `PermissionsController.cs`) — a `ManageUsers`-only admin will
+> 403. `PUT /users/{id}/permissions` requires the **`SuperAdmin` role specifically**
+> (`[Authorize(Policy = "Role:SuperAdmin")]`), stricter still. And the backend
+> refuses to assign permissions to anyone but an **Admin-role** user — `PUT
+> /users/{id}/permissions` on an Employee/Driver/SuperAdmin returns `422
+> VALIDATION_FAILED` ("Permissions can only be assigned to users with the Admin
+> role"), confirmed live via curl. The "Permissions" action button is hidden
+> unless both `can(ManagePermissions)` and `row.role === 'Admin'` hold.
+
 ### API Calls
 
-- [ ] `GET /users?role=&search=&isActive=&page=&pageSize=25` — user list
+- [x] `GET /users?role=&search=&isActive=&page=&pageSize=25` — user list
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `search?: string` (name or employee number), `role?: string` (`Employee`, `Driver`, `Admin`, `SuperAdmin`), `isActive?: bool`, `page: int`, `pageSize: int`
   - **Response 200:** `{ items: [{ userId, employeeNumber, fullName, phoneNumber, role, isActive, lastLoginAt }], page, pageSize, totalCount, totalPages }`
   - **Use:** Populate `PagedTable`. Role badges: SuperAdmin = purple, Admin = blue, Driver = amber, Employee = grey.
   - **Side effects:** None
 
-- [ ] `GET /users/{id}` — user detail
+- [x] `GET /users/{id}` — user detail
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ userId, employeeNumber, fullName, phoneNumber, role, permissions[], defaultStopId, canSelectOwnRoute, isActive, lastLoginAt, createdAt, rowVersion }`
   - **Use:** Populate edit form. Cache `rowVersion` via `useRowVersion`.
@@ -667,7 +693,7 @@ Also fixed while here, not scoped to Incidents specifically: `StatusChip`'s seve
     - `404 NOT_FOUND` → "User not found"
   - **Side effects:** Cache `rowVersion`
 
-- [ ] `POST /users` — create a new user
+- [x] `POST /users` — create a new user
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ employeeNumber: string ✱, fullName: string ✱, phoneNumber?: string, roleName: string ✱, defaultStopId?: int, canSelectOwnRoute: bool ✱, initialPassword: string ✱ }`
   - **Field details:**
@@ -678,14 +704,15 @@ Also fixed while here, not scoped to Incidents specifically: `StatusChip`'s seve
   - **Response 201:** full `UserDetailDto` with `userId`, `createdAt`, `rowVersion`
   - **Errors:**
     - `403 FORBIDDEN` → "Only SuperAdmin can create SuperAdmin accounts"
-    - `409 CONFLICT` → "An employee with this number already exists" — show inline under employee number field
+    - `409 CONFLICT` → "An employee with this number already exists" — show inline under employee number field (verified live)
     - `422 VALIDATION_ERROR` → field-level errors
   - **Side effects:** Toast "User created" · Invalidate users query · Close modal
 
-- [ ] `PUT /users/{id}` — edit user
+- [x] `PUT /users/{id}` — edit user
   - **Headers:** `Authorization: Bearer <accessToken>`, `If-Match: "<rowVersion>"` ✱
   - **Request:** `{ fullName: string ✱, phoneNumber?: string, roleName: string ✱, defaultStopId?: int, canSelectOwnRoute: bool ✱, isActive: bool ✱ }`
   - **Response 200:** updated `UserDetailDto` with new `rowVersion`
+  - **Use:** also how a user is deactivated/reactivated — toggle `isActive` and submit. There is no separate deactivate/reactivate endpoint (the frontend previously had dead `USER_DEACTIVATE`/`USER_REACTIVATE` constants pointing nowhere; removed).
   - **Errors:**
     - `400 IF_MATCH_REQUIRED` → missing `If-Match` header (frontend bug)
     - `403 FORBIDDEN` → "Only SuperAdmin can promote to SuperAdmin role"
@@ -693,7 +720,7 @@ Also fixed while here, not scoped to Incidents specifically: `StatusChip`'s seve
     - `422 VALIDATION_ERROR` → field-level errors
   - **Side effects:** Toast "User updated" · Invalidate users query · Close modal · Update `useRowVersion` cache
 
-- [ ] `DELETE /users/{id}` — soft delete
+- [x] `DELETE /users/{id}` — soft delete
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response:** `204 No Content`
   - **Errors:**
@@ -701,52 +728,53 @@ Also fixed while here, not scoped to Incidents specifically: `StatusChip`'s seve
     - `409 CONFLICT` → "Cannot delete: user has active trips or other dependencies" — show in confirm dialog as error
   - **Side effects:** Toast "User removed" · Invalidate users query · Close confirm dialog
 
-- [ ] `GET /permissions` — permission catalogue for checkbox grid
-  - **Headers:** `Authorization: Bearer <accessToken>`
+- [x] `GET /permissions` — permission catalogue for checkbox grid
+  - **Headers:** `Authorization: Bearer <accessToken>` — requires `ManagePermissions`, not `ManageUsers` (see phase note above)
   - **Response 200:** `[{ permissionId, permissionKey, description }]`
-  - **Use:** Render as checkbox grid in `PermissionsModal`. 11 permissions total.
+  - **Use:** Render as checkbox grid in `PermissionsModal`. 11 permissions total (verified count live).
   - **Side effects:** Cache locally (1 hour)
 
-- [ ] `GET /users/{id}/permissions` — current permissions for an admin user
-  - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Response 200:** `{ userId, permissionKeys: string[] }`
+- [x] `GET /users/{id}/permissions` — current permissions for an admin user
+  - **Headers:** `Authorization: Bearer <accessToken>` — requires `ManagePermissions`
+  - **Response 200:** a **bare `string[]`** of permission keys — *not* `{ userId, permissionKeys: string[] }` as documented. Verified live (`PermissionService.GetUserPermissionsAsync` is typed `Task<IReadOnlyList<string>>`) and fixed the frontend `UserPermissions` type to `type UserPermissions = string[]`.
   - **Use:** Pre-check boxes in the permissions modal.
   - **Side effects:** None
 
-- [ ] `PUT /users/{id}/permissions` — replace permission set (SuperAdmin only)
+- [x] `PUT /users/{id}/permissions` — replace permission set (SuperAdmin role only)
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ permissionKeys: string[] ✱ }` — array of permission keys to assign (replaces all existing)
-  - **Response 200:** updated permissions object
+  - **Response 200:** a bare `string[]` of the new permission keys (same shape correction as the GET above)
   - **Errors:**
     - `400 BAD_REQUEST` → "Unknown permission key" — one of the keys doesn't exist
     - `404 NOT_FOUND` → "User not found"
+    - `422 VALIDATION_FAILED` → "Permissions can only be assigned to users with the Admin role" — undocumented, found live; see phase note above
   - **Side effects:** Toast "Permissions updated" · Close modal
 
-- [ ] `GET /users/{id}/routes` — routes assigned to a user
+- [x] `GET /users/{id}/routes` — routes assigned to a user
   - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Response 200:** `[{ routeId, routeName, direction }]`
+  - **Response 200:** **`[{ routeId, stopId, assignedByAdmin, createdAt }]`** — not `[{ routeId, routeName, direction }]` as documented. Verified against `UserRouteAssignmentDto`; no `routeName`/`direction` comes back, so the UI resolves the route name from the already-fetched routes list (same pattern as Phase 6's `RequestDetail`).
   - **Use:** Pre-populate route assignment modal.
   - **Side effects:** None
 
-- [ ] `PUT /users/{id}/routes` — replace route assignments
+- [x] `PUT /users/{id}/routes` — replace route assignments
   - **Headers:** `Authorization: Bearer <accessToken>`
-  - **Request:** `{ routeIds: int[] ✱ }`
-  - **Response 200:** updated route list
+  - **Request:** **`{ assignments: [{ routeId: int, stopId: int }] } ✱`** — not `{ routeIds: int[] }` as documented. Verified against `RouteAssignmentItem`/`UpdateUserRoutesRequest.cs`: each assignment needs a pickup stop, not just a route ID. Live-tested via curl.
+  - **Response 200:** updated route list (same corrected shape as the GET above)
   - **Errors:**
     - `404 NOT_FOUND` → "User or route not found"
   - **Side effects:** Toast "Routes updated" · Close modal
 
-- [ ] `GET /routes` + `GET /stops` — for route/stop assignment pickers
+- [x] `GET /routes` + `GET /stops` — for route/stop assignment pickers
   - *(see Phase 3A for full details)*
 
 ### Screen Components
 
-- [ ] `PagedTable` — columns: Employee No., Name, Role (badge), Active (green/grey), Last Login, Actions (Edit / Permissions / Routes / Delete)
-- [ ] Role filter tabs: All | Admin | Driver | Employee
-- [ ] `UserFormModal` — create/edit; role selector hides SuperAdmin for non-SA users; E.164 phone validation; `defaultStopId` autocomplete from `GET /stops`; 409 duplicate employee number shown inline
-- [ ] `PermissionsModal` — 11 checkbox grid (from `GET /permissions`); confirm dialog warns "This changes what the admin can do"; note "SuperAdmin always has all permissions" shown for SuperAdmin users
-- [ ] `RouteAssignmentModal` — multi-select from `GET /routes`, add/remove routes. Validates stop belongs to route.
-- [ ] `DeleteConfirmDialog` — 409 "user has active dependencies" shown as error inside dialog
+- [x] `PagedTable` — columns: Employee No., Name, Role (badge), Active (green/grey), Last Login, Actions (Edit / Permissions / Routes / Delete)
+- [x] Role filter tabs: All | Admin | Driver | Employee
+- [x] `UserFormModal` — create/edit; role selector hides SuperAdmin for non-SA users; E.164 phone validation; `defaultStopId` autocomplete from `GET /stops`; 409 duplicate employee number shown inline
+- [x] `PermissionsModal` — checkbox grid (from `GET /permissions`); confirm dialog warns "This changes what the admin can do" and notes the 5-minute JWT lifetime delay; note "SuperAdmin always has all permissions" shown for SuperAdmin users; save button only rendered for SuperAdmin role, trigger only shown for Admin-role target users (see phase note)
+- [x] `RouteAssignmentModal` — select from `GET /routes`, add/remove routes with a per-route pickup-stop selector sourced from that route's real stop list (`GET /routes/{id}`), so an invalid stop can't be picked
+- [x] `DeleteConfirmDialog` — 409 "user has active dependencies" shown as error inside dialog
 
 ---
 

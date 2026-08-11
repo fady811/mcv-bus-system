@@ -15,9 +15,12 @@ public class ReportService : IReportService
 
     // ── Punctuality ───────────────────────────────────────────────────────────
 
-    public async Task<PunctualityReportDto> GetPunctualityAsync(CancellationToken ct)
+    public async Task<PunctualityReportDto> GetPunctualityAsync(DateOnly? from, DateOnly? to, CancellationToken ct)
     {
-        var rows = await _db.TripPunctuality.ToListAsync(ct);
+        var q = _db.TripPunctuality.AsQueryable();
+        if (from.HasValue) q = q.Where(t => t.TripDate >= from.Value);
+        if (to.HasValue)   q = q.Where(t => t.TripDate <= to.Value);
+        var rows = await q.ToListAsync(ct);
 
         if (rows.Count == 0)
             return new PunctualityReportDto(0, 0, 0, 0, []);
@@ -44,20 +47,25 @@ public class ReportService : IReportService
 
     // ── Driver report ─────────────────────────────────────────────────────────
 
-    public async Task<DriverReportDto> GetDriverReportAsync(int driverId, CancellationToken ct)
+    public async Task<DriverReportDto> GetDriverReportAsync(int driverId, DateOnly? from, DateOnly? to, CancellationToken ct)
     {
         var driver = await _db.Users.FindAsync([driverId], ct)
             ?? throw new NotFoundException("User", driverId);
 
-        var trips = await _db.TripPunctuality
-            .Where(t => t.DriverId == driverId)
-            .ToListAsync(ct);
+        var tripsQuery = _db.TripPunctuality.Where(t => t.DriverId == driverId);
+        if (from.HasValue) tripsQuery = tripsQuery.Where(t => t.TripDate >= from.Value);
+        if (to.HasValue)   tripsQuery = tripsQuery.Where(t => t.TripDate <= to.Value);
+        var trips = await tripsQuery.ToListAsync(ct);
 
-        int incidentCount = await _db.Incidents
-            .CountAsync(i => i.DriverId == driverId, ct);
+        var incidentsQuery = _db.Incidents.Where(i => i.DriverId == driverId);
+        if (from.HasValue) incidentsQuery = incidentsQuery.Where(i => i.ReportedAt >= from.Value.ToDateTime(TimeOnly.MinValue));
+        if (to.HasValue)   incidentsQuery = incidentsQuery.Where(i => i.ReportedAt < to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue));
+        int incidentCount = await incidentsQuery.CountAsync(ct);
 
-        double avgRating = await _db.TripRatings
-            .Where(r => r.Trip.DriverId == driverId)
+        var ratingsQuery = _db.TripRatings.Where(r => r.Trip.DriverId == driverId);
+        if (from.HasValue) ratingsQuery = ratingsQuery.Where(r => r.Trip.TripDate >= from.Value);
+        if (to.HasValue)   ratingsQuery = ratingsQuery.Where(r => r.Trip.TripDate <= to.Value);
+        double avgRating = await ratingsQuery
             .Select(r => (double)r.DriverRatingValue)
             .DefaultIfEmpty(0)
             .AverageAsync(ct);
@@ -77,14 +85,15 @@ public class ReportService : IReportService
 
     // ── Route report ──────────────────────────────────────────────────────────
 
-    public async Task<RouteReportDto> GetRouteReportAsync(int routeId, CancellationToken ct)
+    public async Task<RouteReportDto> GetRouteReportAsync(int routeId, DateOnly? from, DateOnly? to, CancellationToken ct)
     {
         var route = await _db.Routes.FindAsync([routeId], ct)
             ?? throw new NotFoundException("Route", routeId);
 
-        var trips = await _db.TripPunctuality
-            .Where(t => t.RouteId == routeId)
-            .ToListAsync(ct);
+        var tripsQuery = _db.TripPunctuality.Where(t => t.RouteId == routeId);
+        if (from.HasValue) tripsQuery = tripsQuery.Where(t => t.TripDate >= from.Value);
+        if (to.HasValue)   tripsQuery = tripsQuery.Where(t => t.TripDate <= to.Value);
+        var trips = await tripsQuery.ToListAsync(ct);
 
         int onTime = trips.Count(t => t.IsOnTime);
         double onTimeRate = trips.Count > 0 ? (double)onTime / trips.Count : 0;
@@ -103,6 +112,10 @@ public class ReportService : IReportService
         var q = _db.TripAttendances.Include(a => a.Trip).AsQueryable();
         if (query.RouteId.HasValue)
             q = q.Where(a => a.Trip.RouteId == query.RouteId.Value);
+        if (query.From.HasValue)
+            q = q.Where(a => a.Trip.TripDate >= query.From.Value);
+        if (query.To.HasValue)
+            q = q.Where(a => a.Trip.TripDate <= query.To.Value);
 
         var records = await q.ToListAsync(ct);
 
@@ -144,9 +157,12 @@ public class ReportService : IReportService
 
     // ── Incidents ─────────────────────────────────────────────────────────────
 
-    public async Task<IncidentsReportDto> GetIncidentsReportAsync(CancellationToken ct)
+    public async Task<IncidentsReportDto> GetIncidentsReportAsync(DateOnly? from, DateOnly? to, CancellationToken ct)
     {
-        var incidents = await _db.Incidents.ToListAsync(ct);
+        var q = _db.Incidents.AsQueryable();
+        if (from.HasValue) q = q.Where(i => i.ReportedAt >= from.Value.ToDateTime(TimeOnly.MinValue));
+        if (to.HasValue)   q = q.Where(i => i.ReportedAt < to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue));
+        var incidents = await q.ToListAsync(ct);
 
         int open = incidents.Count(i => !i.IsResolved);
 

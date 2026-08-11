@@ -138,14 +138,26 @@ export interface UserListQuery {
   pageSize?: number
 }
 
+// Doesn't match the doc's { routeId, routeName, direction } shape at all —
+// verified against UserRouteAssignmentDto.cs. No routeName/direction comes
+// back; the UI has to resolve those from the Routes list itself (same
+// pattern used for RequestDetail in Phase 6).
 export interface UserRoute {
   routeId: number
-  routeName: string
-  direction: 1 | 2
+  stopId: number
+  assignedByAdmin: boolean
+  createdAt: string
+}
+
+// The write shape needs a pickup stop per route, not a bare route ID list —
+// verified against RouteAssignmentItem/UpdateUserRoutesRequest.cs.
+export interface UserRouteAssignmentItem {
+  routeId: number
+  stopId: number
 }
 
 export interface UpdateUserRoutesRequest {
-  routeIds: number[]
+  assignments: UserRouteAssignmentItem[]
 }
 
 // ── Permissions ────────────────────────────────────────────────────────────
@@ -156,10 +168,11 @@ export interface PermissionItem {
   description: string
 }
 
-export interface UserPermissions {
-  userId: number
-  permissionKeys: string[]
-}
+// GET/PUT /users/{id}/permissions both return a bare string[] of permission
+// keys, not a {userId, permissionKeys} envelope — verified live against
+// PermissionService.GetUserPermissionsAsync/UpdateUserPermissionsAsync,
+// which are typed IReadOnlyList<string>.
+export type UserPermissions = string[]
 
 export interface UpdateUserPermissionsRequest {
   permissionKeys: string[]

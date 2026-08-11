@@ -21,9 +21,9 @@ public class ReportsController : ControllerBase
     [HttpGet("punctuality")]
     [RequirePermission(PermissionKeys.ViewReports)]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetPunctuality([FromQuery] string? format, CancellationToken ct)
+    public async Task<IActionResult> GetPunctuality([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? format, CancellationToken ct)
     {
-        var result = await _reports.GetPunctualityAsync(ct);
+        var result = await _reports.GetPunctualityAsync(from, to, ct);
         return format?.ToLower() == "csv" ? CsvResult(ToCsv(result.ByRoute)) : Ok(result);
     }
 
@@ -31,9 +31,9 @@ public class ReportsController : ControllerBase
     [RequirePermission(PermissionKeys.ViewReports)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetDriverReport(int id, CancellationToken ct)
+    public async Task<IActionResult> GetDriverReport(int id, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct)
     {
-        var result = await _reports.GetDriverReportAsync(id, ct);
+        var result = await _reports.GetDriverReportAsync(id, from, to, ct);
         return Ok(result);
     }
 
@@ -41,9 +41,9 @@ public class ReportsController : ControllerBase
     [RequirePermission(PermissionKeys.ViewReports)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetRouteReport(int id, [FromQuery] string? format, CancellationToken ct)
+    public async Task<IActionResult> GetRouteReport(int id, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? format, CancellationToken ct)
     {
-        var result = await _reports.GetRouteReportAsync(id, ct);
+        var result = await _reports.GetRouteReportAsync(id, from, to, ct);
         return format?.ToLower() == "csv" ? CsvResult(ToCsv(result.ByStop)) : Ok(result);
     }
 
@@ -59,9 +59,9 @@ public class ReportsController : ControllerBase
     [HttpGet("incidents")]
     [RequirePermission(PermissionKeys.ViewReports)]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetIncidents([FromQuery] string? format, CancellationToken ct)
+    public async Task<IActionResult> GetIncidents([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? format, CancellationToken ct)
     {
-        var result = await _reports.GetIncidentsReportAsync(ct);
+        var result = await _reports.GetIncidentsReportAsync(from, to, ct);
         return format?.ToLower() == "csv" ? CsvResult(ToCsv(result.ByType)) : Ok(result);
     }
 

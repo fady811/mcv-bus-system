@@ -128,4 +128,4 @@ public record UpdateSettingsRequest(
     int? EtaCacheSeconds
 );
 
-public record AttendanceReportQuery(int? RouteId, string GroupBy = "day");
+public record AttendanceReportQuery(int? RouteId, string GroupBy = "day", DateOnly? From = null, DateOnly? To = null);

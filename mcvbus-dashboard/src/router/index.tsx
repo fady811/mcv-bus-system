@@ -120,11 +120,17 @@ const router = createBrowserRouter(
             },
             {
               path: 'reports',
-              element: (
-                <Suspense fallback={<PageLoader />}>
-                  <ReportsPage />
-                </Suspense>
-              ),
+              element: <ProtectedRoute permissionKey={PERMISSIONS.ViewReports} />,
+              children: [
+                {
+                  index: true,
+                  element: (
+                    <Suspense fallback={<PageLoader />}>
+                      <ReportsPage />
+                    </Suspense>
+                  ),
+                },
+              ],
             },
             {
               path: 'users',
