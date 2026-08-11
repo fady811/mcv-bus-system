@@ -1,9 +1,10 @@
 /** Phase 4 — Trip scheduling, list, bulk schedule */
 import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import type { AxiosError } from 'axios'
-import { Plus, CalendarClock, Pencil, XCircle, Square } from 'lucide-react'
+import { Plus, CalendarClock, Pencil, XCircle, Square, Eye } from 'lucide-react'
 import { PagedTable, type TableColumn } from '@/components/shared/PagedTable'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { StatusChip } from '@/components/shared/StatusChip'
@@ -39,6 +40,7 @@ const SELECT_CLASS =
 export default function TripsListPage() {
   const { can } = usePermission()
   const canSchedule = can(PERMISSIONS.ScheduleTrips)
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { page, pageSize, setPage } = usePagination()
 
@@ -139,6 +141,15 @@ export default function TripsListPage() {
         header: 'Actions',
         render: (row) => (
           <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => navigate(`/trips/${row.tripId}`)}
+              aria-label="View trip"
+            >
+              <Eye className="h-4 w-4" />
+            </Button>
             {(row.status === TripStatus.InProgress || row.status === TripStatus.Stale) && canSchedule && (
               <Button
                 variant="ghost"
@@ -176,7 +187,7 @@ export default function TripsListPage() {
         ),
       },
     ],
-    [canSchedule],
+    [canSchedule, navigate],
   )
 
   return (

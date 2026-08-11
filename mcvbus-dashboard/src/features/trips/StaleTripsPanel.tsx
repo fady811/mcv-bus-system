@@ -1,7 +1,8 @@
 /** StaleTripsPanel — collapsible panel above the trips table (GET /trips/stale). */
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { ChevronDown, Eye } from 'lucide-react'
 import { GlassCard } from '@/components/shared/GlassCard'
 import { LivePulseRing } from '@/components/shared/LivePulseRing'
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,7 @@ interface StaleTripsPanelProps {
 
 export function StaleTripsPanel({ onForceEnd }: StaleTripsPanelProps) {
   const [open, setOpen] = useState(true)
+  const navigate = useNavigate()
 
   const { data: staleTrips = [] } = useQuery({
     queryKey: ['trips', 'stale'],
@@ -46,6 +48,15 @@ export function StaleTripsPanel({ onForceEnd }: StaleTripsPanelProps) {
               <span className="flex-1 truncate text-foreground">{trip.routeName}</span>
               <span className="w-32 truncate text-muted-foreground">{trip.driverName}</span>
               <span className="w-28 truncate text-xs text-muted-foreground">{trip.busPlate}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={() => navigate(`/trips/${trip.tripId}`)}
+                aria-label="View trip"
+              >
+                <Eye className="h-3.5 w-3.5" />
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
