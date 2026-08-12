@@ -17,7 +17,7 @@ import LoginPage from '@/pages/LoginPage'
 
 // ── Lazy-loaded ───────────────────────────────────────────────────────────
 const AppLayout = lazy(() => import('@/components/layout/AppLayout'))
-const DashboardHomePage = lazy(() => import('@/pages/DashboardHomePage'))
+const DashboardHomePage = lazy(() => import('@/pages/DashboardPage'))
 const TripsListPage = lazy(() => import('@/pages/TripsListPage'))
 const TripDetailPage = lazy(() => import('@/pages/TripDetailPage'))
 const RequestsPage = lazy(() => import('@/pages/RequestsPage'))
