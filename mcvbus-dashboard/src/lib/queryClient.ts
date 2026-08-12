@@ -10,14 +10,19 @@ import { QueryClient } from '@tanstack/react-query'
  *   - Retry once on everything else (network blip, 5xx)
  *
  * Cache:
- *   - staleTime: 0  — data is considered stale immediately (re-fetch on remount)
- *   - gcTime: 5 min — keep in memory while unused
- *   - Never use refetchInterval for live trip data — use SignalR (hard rule)
+ *   - staleTime: 30 s — data served from cache for 30 s after it arrives.
+ *     Navigating back to a page within 30 s shows real content immediately
+ *     (isLoading: false, data present) with a background refetch happening
+ *     silently. After 30 s the next mount triggers a fresh fetch and shows
+ *     the page's own skeleton while waiting.
+ *   - gcTime: 5 min — keep unused cache entries in memory for 5 min so a
+ *     quick back-navigation within that window is still instant.
+ *   - Never use refetchInterval for live trip data — use SignalR (hard rule).
  */
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 0,
+      staleTime: 30_000,
       gcTime: 5 * 60 * 1000,
       retry: (failureCount, error) => {
         const status = (error as { response?: { status?: number } })?.response?.status

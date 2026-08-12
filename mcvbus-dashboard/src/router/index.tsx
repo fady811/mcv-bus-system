@@ -206,8 +206,22 @@ function AppBootstrap({ children }: { children: React.ReactNode }) {
 export function AppRouter() {
   return (
     <AppBootstrap>
-      {/* v7_startTransition belongs on RouterProvider; the rest go on createBrowserRouter */}
-      <RouterProvider router={router} future={{ v7_startTransition: true }} />
+      {/*
+       * v7_startTransition deliberately removed.
+       *
+       * When enabled, React wraps every navigation in startTransition, which
+       * tells the renderer "keep the current screen visible until the next tree
+       * is ready". With Suspense boundaries on every page this means React holds
+       * the OLD page on screen until the new page's lazy chunk has loaded AND its
+       * Suspense has settled — making it look like the UI is frozen.
+       *
+       * Without the flag, React commits the navigation synchronously: the old page
+       * unmounts immediately, the Suspense fallback (PageLoader spinner) appears
+       * for the ~50 ms it takes to download a cached chunk, and then the page mounts
+       * and shows its own isLoading skeleton while the API call resolves.
+       * That is the desired UX: instant unmount → skeleton → real data.
+       */}
+      <RouterProvider router={router} />
     </AppBootstrap>
   )
 }
