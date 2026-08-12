@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { LogOut, KeyRound, Wifi, WifiOff, Sun, Moon, Monitor } from 'lucide-react'
+import { LogOut, KeyRound, Wifi, WifiOff, Sun, Moon } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +20,7 @@ import { useAuthStore } from '@/store/auth.store'
 import { useUiStore } from '@/store/ui.store'
 import { authApi } from '@/api/auth.api'
 import { REFRESH_TOKEN_KEY } from '@/lib/constants'
-import { useTheme, type Theme } from '@/hooks/useTheme'
+import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/lib/utils'
 
 /** Map route paths to human-readable titles */
@@ -50,26 +50,9 @@ function initials(name: string) {
 
 // ── Theme toggle ──────────────────────────────────────────────────────────
 
-const THEME_CYCLE: Theme[] = ['system', 'light', 'dark']
-const THEME_ICON: Record<Theme, React.ElementType> = {
-  system: Monitor,
-  light:  Sun,
-  dark:   Moon,
-}
-const THEME_LABEL: Record<Theme, string> = {
-  system: 'System',
-  light:  'Light',
-  dark:   'Dark',
-}
-
 function ThemeToggle() {
   const { theme, setTheme } = useTheme()
-  const Icon = THEME_ICON[theme]
-
-  function cycle() {
-    const next = THEME_CYCLE[(THEME_CYCLE.indexOf(theme) + 1) % THEME_CYCLE.length]
-    setTheme(next)
-  }
+  const isDark = theme === 'dark'
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -79,14 +62,14 @@ function ThemeToggle() {
             variant="ghost"
             size="icon"
             className="h-9 w-9"
-            onClick={cycle}
-            aria-label={`Theme: ${THEME_LABEL[theme]}`}
+            onClick={() => setTheme(isDark ? 'light' : 'dark')}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            <Icon className="h-4 w-4" />
+            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom">
-          <p className="text-xs">{THEME_LABEL[theme]}</p>
+          <p className="text-xs">{isDark ? 'Light mode' : 'Dark mode'}</p>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

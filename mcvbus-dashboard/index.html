@@ -8,9 +8,8 @@
     <!-- Prevent flash of wrong theme: read storage before first paint -->
     <script>
       (function () {
-        var t = localStorage.getItem('mcvbus_theme') || 'system';
-        var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark) document.documentElement.classList.add('dark');
+        var t = localStorage.getItem('mcvbus_theme') || 'dark';
+        if (t === 'dark') document.documentElement.classList.add('dark');
       })();
     </script>
     <!-- Inter for UI text, JetBrains Mono for speed/ETA numbers -->
