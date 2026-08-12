@@ -610,10 +610,12 @@ export interface UnreadCountResponse {
   count: number
 }
 
+// Backend validator accepts exactly: "AllUsers" | "Route" | "Trip" | "Role"
+// Verified against BroadcastRequestValidator.cs
 export interface BroadcastRequest {
   title: string
   body: string
-  targetType: 'All' | 'Route' | 'User'
+  targetType: 'AllUsers' | 'Route' | 'Trip' | 'Role'
   targetId?: number
 }
 

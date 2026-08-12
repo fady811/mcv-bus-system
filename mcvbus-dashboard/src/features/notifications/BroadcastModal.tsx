@@ -1,8 +1,12 @@
 /**
- * BroadcastModal — send a push notification to All / a Route / a User.
+ * BroadcastModal — send a push notification.
  *
  * Permission: BroadcastNotify
  * API: POST /notifications/broadcast
+ *
+ * Backend validator (BroadcastRequestValidator.cs) accepts exactly:
+ *   TargetType: "AllUsers" | "Route" | "Trip" | "Role"
+ *   TargetId:   required when TargetType is "Route", "Trip", or "Role"
  */
 import { useState } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
@@ -23,7 +27,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { apiClient } from '@/api/client'
 import { API } from '@/lib/constants'
 import { routesApi } from '@/api/routes.api'
-import { usersApi } from '@/api/users.api'
 import type { ApiError, BroadcastRequest, BroadcastResponse } from '@/types/api.types'
 
 interface Props {
@@ -31,28 +34,41 @@ interface Props {
   onOpenChange: (v: boolean) => void
 }
 
-type TargetType = 'All' | 'Route' | 'User'
+// Matches BroadcastRequestValidator.cs ValidTargetTypes
+type TargetType = 'AllUsers' | 'Route' | 'Trip' | 'Role'
+
+const TARGET_OPTIONS: { value: TargetType; label: string; description: string }[] = [
+  { value: 'AllUsers', label: 'All Users',  description: 'Every employee and driver' },
+  { value: 'Route',    label: 'Route',      description: 'All employees on a route' },
+  { value: 'Role',     label: 'Role',       description: 'Target by user role' },
+  { value: 'Trip',     label: 'Trip',       description: 'Passengers on a specific trip' },
+]
+
+const ROLE_OPTIONS = [
+  { value: '1', label: 'Employee' },
+  { value: '2', label: 'Driver' },
+  { value: '3', label: 'Admin' },
+]
+
+const needsTarget = (t: TargetType) => t !== 'AllUsers'
 
 export function BroadcastModal({ open, onOpenChange }: Props) {
-  const [title, setTitle]       = useState('')
-  const [body, setBody]         = useState('')
-  const [targetType, setTargetType] = useState<TargetType>('All')
-  const [targetId, setTargetId] = useState<string>('')
+  const [title, setTitle]           = useState('')
+  const [body, setBody]             = useState('')
+  const [targetType, setTargetType] = useState<TargetType>('AllUsers')
+  const [targetId, setTargetId]     = useState<string>('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
-  // Route options — for Route target type
+  // Routes — only fetched when Route target is selected
   const { data: routes } = useQuery({
     queryKey: ['routes', { page: 1, pageSize: 200 }],
     queryFn: () => routesApi.list({ page: 1, pageSize: 200 }),
     enabled: open && targetType === 'Route',
   })
 
-  // Driver/user options — for User target type
-  const { data: users } = useQuery({
-    queryKey: ['users', { page: 1, pageSize: 200 }],
-    queryFn: () => usersApi.list({ page: 1, pageSize: 200 }),
-    enabled: open && targetType === 'User',
-  })
+  // Users — only fetched when Trip target is selected (pick from active trips)
+  // For Trip we need a trip id; simplest UX is a free numeric input since
+  // we don't have a trips dropdown here — matches what the API actually uses.
 
   const mutation = useMutation({
     mutationFn: (req: BroadcastRequest) =>
@@ -69,6 +85,7 @@ export function BroadcastModal({ open, onOpenChange }: Props) {
         toast.error('Broadcast limit reached (10 per hour). Try again later.')
         return
       }
+      // Show field-level errors from the 422 body under the relevant field
       if (status === 422 && apiErr?.errors) {
         const errs: Record<string, string> = {}
         Object.entries(apiErr.errors).forEach(([k, msgs]) => {
@@ -84,7 +101,7 @@ export function BroadcastModal({ open, onOpenChange }: Props) {
   function handleClose() {
     setTitle('')
     setBody('')
-    setTargetType('All')
+    setTargetType('AllUsers')
     setTargetId('')
     setFieldErrors({})
     onOpenChange(false)
@@ -95,18 +112,16 @@ export function BroadcastModal({ open, onOpenChange }: Props) {
     const errors: Record<string, string> = {}
     if (!title.trim()) errors.title = 'Title is required'
     if (!body.trim())  errors.body  = 'Message body is required'
-    if (targetType !== 'All' && !targetId) errors.targetId = 'Please select a target'
+    if (needsTarget(targetType) && !targetId) errors.targetid = 'Please select a target'
     if (Object.keys(errors).length) { setFieldErrors(errors); return }
 
     mutation.mutate({
       title: title.trim(),
-      body: body.trim(),
+      body:  body.trim(),
       targetType,
-      targetId: targetType !== 'All' ? Number(targetId) : undefined,
+      targetId: needsTarget(targetType) ? Number(targetId) : undefined,
     })
   }
-
-  const TARGET_TYPES: TargetType[] = ['All', 'Route', 'User']
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -122,25 +137,31 @@ export function BroadcastModal({ open, onOpenChange }: Props) {
           {/* Target type */}
           <div className="space-y-1.5">
             <Label className="text-sm font-medium">Send to</Label>
-            <div className="flex gap-2">
-              {TARGET_TYPES.map((t) => (
+            <div className="grid grid-cols-2 gap-2">
+              {TARGET_OPTIONS.map((opt) => (
                 <button
-                  key={t}
+                  key={opt.value}
                   type="button"
-                  onClick={() => { setTargetType(t); setTargetId('') }}
+                  onClick={() => { setTargetType(opt.value); setTargetId('') }}
                   className={
-                    targetType === t
-                      ? 'rounded-md bg-primary/15 px-3 py-1.5 text-xs font-medium text-primary ring-1 ring-primary/30'
-                      : 'rounded-md bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground'
+                    targetType === opt.value
+                      ? 'rounded-md bg-primary/15 px-3 py-2 text-left ring-1 ring-primary/30'
+                      : 'rounded-md bg-muted px-3 py-2 text-left hover:bg-accent'
                   }
                 >
-                  {t}
+                  <p className={`text-xs font-medium ${targetType === opt.value ? 'text-primary' : 'text-foreground'}`}>
+                    {opt.label}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">{opt.description}</p>
                 </button>
               ))}
             </div>
+            {fieldErrors.targettype && (
+              <p className="text-xs text-destructive">{fieldErrors.targettype}</p>
+            )}
           </div>
 
-          {/* Target selector */}
+          {/* Route picker */}
           {targetType === 'Route' && (
             <div className="space-y-1.5">
               <Label htmlFor="routeTarget" className="text-sm font-medium">Route</Label>
@@ -161,22 +182,39 @@ export function BroadcastModal({ open, onOpenChange }: Props) {
             </div>
           )}
 
-          {targetType === 'User' && (
+          {/* Role picker */}
+          {targetType === 'Role' && (
             <div className="space-y-1.5">
-              <Label htmlFor="userTarget" className="text-sm font-medium">User</Label>
+              <Label htmlFor="roleTarget" className="text-sm font-medium">Role</Label>
               <select
-                id="userTarget"
+                id="roleTarget"
                 value={targetId}
                 onChange={(e) => setTargetId(e.target.value)}
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="">Select a user…</option>
-                {users?.items.map((u) => (
-                  <option key={u.userId} value={u.userId}>
-                    {u.fullName} ({u.employeeNumber})
-                  </option>
+                <option value="">Select a role…</option>
+                {ROLE_OPTIONS.map((r) => (
+                  <option key={r.value} value={r.value}>{r.label}</option>
                 ))}
               </select>
+              {fieldErrors.targetid && (
+                <p className="text-xs text-destructive">{fieldErrors.targetid}</p>
+              )}
+            </div>
+          )}
+
+          {/* Trip ID — free input since we don't have a trips dropdown here */}
+          {targetType === 'Trip' && (
+            <div className="space-y-1.5">
+              <Label htmlFor="tripTarget" className="text-sm font-medium">Trip ID</Label>
+              <Input
+                id="tripTarget"
+                type="number"
+                min={1}
+                value={targetId}
+                onChange={(e) => setTargetId(e.target.value)}
+                placeholder="Enter trip ID…"
+              />
               {fieldErrors.targetid && (
                 <p className="text-xs text-destructive">{fieldErrors.targetid}</p>
               )}
@@ -191,7 +229,7 @@ export function BroadcastModal({ open, onOpenChange }: Props) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Route change notice"
-              maxLength={100}
+              maxLength={150}
             />
             {fieldErrors.title && (
               <p className="text-xs text-destructive">{fieldErrors.title}</p>
