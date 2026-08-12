@@ -48,17 +48,24 @@ public class TripsController : ControllerBase
     }
 
     // Must be before {id:int} to avoid routing ambiguity
+    // Driver → trips they are assigned to drive. Employee → trips on their assigned routes.
     [HttpGet("my")]
-    [Authorize(Policy = "Role:Driver")]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetMyTrips(
         [FromQuery] DateOnly? from,
         [FromQuery] DateOnly? to,
         CancellationToken ct)
     {
+        if (_currentUser.Role != RoleName.Driver && _currentUser.Role != RoleName.Employee)
+            return Forbid();
+
         var f = from ?? DateOnly.FromDateTime(DateTime.UtcNow);
         var t = to ?? f.AddDays(6);
-        var result = await _trips.GetMyTripsAsync(_currentUser.UserId, f, t, ct);
+
+        var result = _currentUser.Role == RoleName.Driver
+            ? await _trips.GetMyTripsAsync(_currentUser.UserId, f, t, ct)
+            : await _trips.GetMyTripsForEmployeeAsync(_currentUser.UserId, f, t, ct);
         return Ok(result);
     }
 

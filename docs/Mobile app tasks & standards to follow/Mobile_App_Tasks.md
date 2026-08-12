@@ -283,18 +283,18 @@
 
 ---
 
-## Phase 5 — Employee: Trip History & Ratings
+## Phase 5 — Employee: Trip History & Ratings ✅
 
 ### API Calls
 
-- [ ] `GET /trips/my` — employee's trip history *(Note: Employee role uses this for their assigned route's trips; backend filters by the employee's route assignments)*
+- [x] `GET /trips/my` — employee's trip history *(Note: Employee role uses this for their assigned route's trips; backend filters by the employee's route assignments)* — **backend fix required:** this endpoint was Driver-only (`[Authorize(Policy = "Role:Driver")]`); added `ITripService.GetMyTripsForEmployeeAsync` (filters by `EmployeeRoutes`) and branched `TripsController.GetMyTrips` by role.
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `from?: DateOnly`, `to?: DateOnly`
   - **Response 200:** Array of `TripSummaryDto`: `[{ tripId, routeId, routeName, busId, busPlate, driverId, driverName, tripDate, scheduledStart, actualStart, actualEnd, status }]`
   - **Use:** Display chronological list. Calculate delay from `scheduledStart` vs `actualStart`. Show status chips: Completed = green, Cancelled = grey, InProgress = blue.
   - **Side effects:** None
 
-- [ ] `GET /trips/{id}` — trip detail
+- [x] `GET /trips/{id}` — trip detail
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ tripId, routeId, routeName, busId, busPlate, driverId, driverName, tripDate, scheduledStart, actualStart, actualEnd, status, replacedTripId, rowVersion }`
   - **Use:** Show full trip detail including route, bus, driver, times, and delay calculation.
@@ -302,51 +302,51 @@
     - `404 NOT_FOUND` → "Trip not found"
   - **Side effects:** None
 
-- [ ] `GET /trips/{id}/arrivals` — stop timeline *(⚠ backend Phase 7 — not yet available)*
+- [x] `GET /trips/{id}/arrivals` — stop timeline *(⚠ backend Phase 7 — not yet available)* — frontend built per the deferred-item spec: `TripsApi.getArrivals()` swallows the 404 into `[]`, screen shows "Arrival data not yet available." Will populate automatically once Phase 7 ships.
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** Array of `[{ stopId, stopName, stopOrder, scheduledTime, enteredGeofenceAt, arrivedAt, leftAt, dwellSeconds, delayMinutes }]`
   - **Use:** Render vertical stop timeline. Green check = arrived, amber clock = delayed, grey = not reached.
   - **Side effects:** None
 
-- [ ] `POST /trips/{id}/ratings` — submit rating after trip
+- [x] `POST /trips/{id}/ratings` — submit rating after trip
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ tripRating: byte ✱ (1–5), driverRating: byte ✱ (1–5), comment?: string }`
   - **Response:** `204 No Content`
   - **Use:** Show success animation. Dismiss the rating modal.
   - **Errors:**
-    - `400 BAD_REQUEST` → "Rating window has closed" — the 48-hour window after trip completion has passed
+    - `400 BAD_REQUEST` → "Rating window has closed" — the 48-hour window after trip completion has passed. *(Actual backend behavior: `ConflictException` → `409 CONFLICT`, not `400`; frontend reads `code`/`title` off the response body regardless of status, so this works either way.)*
     - `404 NOT_FOUND` → "Trip not found"
     - `409 ALREADY_RATED` → Dismiss silently (user already rated, probably a double-tap)
   - **Side effects:** Dismiss rating modal · Show success animation · Navigate back to trip history
 
 ### Screen: Trip History
 
-- [ ] Chronological list: date, route name, status chip, delay (green = on time / early, red = late, with ±N min)
-- [ ] Tap → trip detail with stop timeline (from `GET /trips/{id}/arrivals`)
+- [x] Chronological list: date, route name, status chip, delay (green = on time / early, red = late, with ±N min)
+- [x] Tap → trip detail with stop timeline (from `GET /trips/{id}/arrivals`)
 
 ### Screen: Rate Trip (post-trip modal)
 
-- [ ] Triggered by FCM push after trip completes (notification type `Reminder`)
-- [ ] Two rating rows: "Rate the trip" + "Rate the driver" (1–5 amber stars)
-- [ ] Optional comment field (max 500 chars)
-- [ ] Submit → success animation → dismiss
-- [ ] Handle `ALREADY_RATED` 409 → dismiss silently
-- [ ] Handle `RATING_WINDOW_CLOSED` 400 → show "Rating window has closed" and dismiss
+- [ ] Triggered by FCM push after trip completes (notification type `Reminder`) — **not wired yet.** Entry point today is a manual "Rate This Trip" button on a completed trip's detail screen; deep-linking the FCM `Reminder` tap straight into this sheet is still open (Phase 3's notification tap handler routes `"Trip"` to trip detail, not directly to the rating sheet).
+- [x] Two rating rows: "Rate the trip" + "Rate the driver" (1–5 amber stars)
+- [x] Optional comment field (max 500 chars)
+- [x] Submit → success animation → dismiss *(snackbar confirmation, not an animation)*
+- [x] Handle `ALREADY_RATED` 409 → dismiss silently
+- [ ] Handle `RATING_WINDOW_CLOSED` 400 → show "Rating window has closed" and dismiss — **implemented differently:** shows the server's error title inline in the still-open sheet (so the user isn't stuck if it was a different conflict, e.g. "not marked Present") rather than auto-dismissing.
 
 ---
 
-## Phase 6 — Driver: My Schedule
+## Phase 6 — Driver: My Schedule ✅
 
 ### API Calls
 
-- [ ] `GET /trips/my?from=today&to=today` — today's schedule
+- [x] `GET /trips/my?from=today&to=today` — today's schedule
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Query:** `from: DateOnly` (today), `to: DateOnly` (today, or today + 6 for weekly view)
   - **Response 200:** Array of `TripSummaryDto`: `[{ tripId, routeId, routeName, busId, busPlate, driverId, driverName, tripDate, scheduledStart, actualStart, actualEnd, status }]`
   - **Use:** Display as timeline cards. Current/next trip (status = `Scheduled` with nearest `scheduledStart`) highlighted with amber left border. Show `routeName`, departure time from `scheduledStart`, `busPlate`. Passenger count: not directly available from this endpoint — fetch from trip detail or attendance.
   - **Side effects:** None
 
-- [ ] `GET /trips/{id}` — trip detail before starting
+- [ ] `GET /trips/{id}` — trip detail before starting — **not wired yet.** `TripsApi.getTripDetail()` already exists (built for Phase 5), but nothing calls it from this phase: the schedule card taps straight through to the Phase 7 Trip Start placeholder without an intermediate detail fetch. Belongs to Phase 7's real Trip Start screen once it exists.
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** Full `TripDetailDto` (see Phase 5 above)
   - **Use:** Show trip details before the driver starts it: route, bus, schedule time.
@@ -354,18 +354,18 @@
 
 ### Screen
 
-- [ ] Today's trips as timeline cards
-- [ ] Current/next trip highlighted with amber left border
-- [ ] Each card: route name, departure time, bus plate
-- [ ] Tap → Trip Start screen (Phase 7)
+- [x] Today's trips as timeline cards
+- [x] Current/next trip highlighted with amber left border
+- [x] Each card: route name, departure time, bus plate
+- [x] Tap → Trip Start screen (Phase 7) — navigates to the existing placeholder route, passing the tapped trip's id as `extra` so Phase 7 has it ready
 
 ---
 
-## Phase 7 — Driver: Trip Lifecycle
+## Phase 7 — Driver: Trip Lifecycle ✅
 
 ### API Calls
 
-- [ ] `POST /trips/{id}/start` — start trip
+- [x] `POST /trips/{id}/start` — start trip
   - **Headers:** `Authorization: Bearer <accessToken>`, `Idempotency-Key: <uuid>` ✱
   - **Request:** `{ latitude: decimal ✱, longitude: decimal ✱, startedAt: DateTimeOffset ✱ }`
   - **Use:** Get current GPS position from device. Generate a UUID v4 for `Idempotency-Key` and store it locally — if the request fails and is retried, reuse the same key. Send device timestamp as `startedAt`.
@@ -376,53 +376,56 @@
     - `409 TRIP_ALREADY_STARTED` → Navigate to Active Trip directly (idempotent — trip was already started, possibly by a previous attempt)
     - `409 TRIP_NOT_SCHEDULED` → "This trip cannot be started" (cancelled or already completed)
   - **Side effects:** Navigate → Active Trip screen · Start foreground location service · Start heartbeat timer · Connect to SignalR group
+  - **Verified live:** response shape, request field names, and both error codes confirmed against the running backend byte-for-byte with the Dart models.
 
-- [ ] `POST /trips/{id}/end` — end trip
+- [x] `POST /trips/{id}/end` — end trip
   - **Headers:** `Authorization: Bearer <accessToken>`, `Idempotency-Key: <uuid>` ✱
   - **Request:** `{ latitude: decimal ✱, longitude: decimal ✱, endedAt: DateTimeOffset ✱ }`
   - **Response 200:** Updated `TripDetailDto` with `status: "Completed"`
   - **Errors:**
     - `403 FORBIDDEN` → "You are not the assigned driver for this trip"
     - `409 CONFLICT` → "Trip is not currently in progress" (already ended or not started)
-  - **Side effects:** Stop foreground location service · Stop heartbeat timer · Flush any buffered GPS points · Disconnect from SignalR group · Navigate → schedule screen · Toast "Trip completed"
+  - **Side effects:** Stop foreground location service · Stop heartbeat timer · Flush any buffered GPS points · Disconnect from SignalR group · Navigate → schedule screen · Toast "Trip completed" — *"flush buffered GPS points" is a no-op today: the SQLite offline buffer is Phase 8's deliverable, nothing to flush yet.*
 
-- [ ] `POST /trips/{id}/heartbeat` — liveness ping every 60 s while trip is active
+- [x] `POST /trips/{id}/heartbeat` — liveness ping every 60 s while trip is active
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** None (empty body)
   - **Response:** `204 No Content`
   - **Use:** Send automatically every 60 seconds from a background timer while the trip is InProgress. If the heartbeat stops, the backend marks the trip as Stale after 10 minutes and auto-closes it after 30 minutes.
   - **Errors:**
     - `404 NOT_FOUND` → Trip not found (may have been force-ended by admin). Stop heartbeat timer, navigate to schedule.
-  - **Side effects:** None visible to the user — this is a background keep-alive
+  - **Side effects:** None visible to the user — this is a background keep-alive. Timer lives in the Riverpod notifier (not the screen's State), so it keeps running if the driver navigates to Passengers/Report Issue and back — it only stops on End Trip, a 404, or TripAutoClosed.
 
 ### Screen: Trip Start
 
-- [ ] Large amber "Start Trip" button (center, with ripple animation)
-- [ ] Trip info card above: route, bus, schedule time
-- [ ] Countdown timer if departure is in future (calculated from `scheduledStart`)
-- [ ] On start → call `POST /trips/{id}/start` → navigate to Active Trip screen
-- [ ] Handle `TRIP_ALREADY_STARTED` → navigate to Active Trip directly
-- [ ] Handle `TRIP_NOT_SCHEDULED` → show error snackbar
+- [x] Large amber "Start Trip" button (center, with ripple animation) — ripple is the default `InkWell` splash, not a custom animation
+- [x] Trip info card above: route, bus, schedule time
+- [x] Countdown timer if departure is in future (calculated from `scheduledStart`)
+- [x] On start → call `POST /trips/{id}/start` → navigate to Active Trip screen
+- [x] Handle `TRIP_ALREADY_STARTED` → navigate to Active Trip directly
+- [x] Handle `TRIP_NOT_SCHEDULED` → show error snackbar — shows the server's own `title` text rather than a hardcoded string; same for the generic end-trip `409 CONFLICT` case
 
 ### Screen: Active Trip
 
-- [ ] Top half: map with route line, my position (amber pulsing marker), upcoming stop markers with geofence circles
-- [ ] Bottom glass panel:
+- [x] Top half: map with route line, my position (amber pulsing marker), upcoming stop markers with geofence circles
+- [x] Bottom glass panel:
   - Current speed (large, JetBrains Mono) + "km/h" — from device GPS
-  - Next stop name + ETA (from SignalR `EtaUpdated` or `GET /trips/{id}/eta`)
+  - Next stop name + ETA (from SignalR `EtaUpdated`; `GET /trips/{id}/eta` isn't called separately — that endpoint is still backend Phase 7 / not implemented per the Deferred Backend Items list below, so SignalR is the only working source right now)
   - Stop progress: dots showing passed (amber) / current (blue) / remaining (grey)
-- [ ] FAB bottom right: "⚠ Report Issue" (red, always visible) → Phase 9 incident screen
-- [ ] Bottom: "End Trip" button (requires hold-to-confirm 2 s)
-- [ ] Background heartbeat: `POST /trips/{id}/heartbeat` every 60 s
-- [ ] "Passengers" button → navigate to attendance screen (Phase 7B)
+- [x] FAB bottom right: "⚠ Report Issue" (red, always visible) → Phase 9 incident screen — navigates to the existing Phase 9 placeholder route with `tripId`; the real incident-report screen is Phase 9's own deliverable
+- [x] Bottom: "End Trip" button (requires hold-to-confirm 2 s) — new reusable `HoldToConfirmButton` widget
+- [x] Background heartbeat: `POST /trips/{id}/heartbeat` every 60 s
+- [x] "Passengers" button → navigate to attendance screen (Phase 7B) — now the real `AttendanceScreen`, see below
+
+**Known gap, called out honestly:** "Start foreground location service" is implemented as a `Geolocator.getPositionStream` subscription for on-screen speed display only — not a true persistent Android foreground service, and nothing is buffered to SQLite or uploaded yet. That continuous-tracking/offline-buffer infrastructure is explicitly Phase 8's job ("Location Service" section below); Phase 7 only needed live GPS for the UI.
 
 ---
 
-## Phase 7B — Driver: Attendance
+## Phase 7B — Driver: Attendance ✅
 
 ### API Calls
 
-- [ ] `GET /trips/{id}/attendance` — passenger list for the trip
+- [x] `GET /trips/{id}/attendance` — passenger list for the trip
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `[{ userId, userName, status }]` where `status` is one of `Unknown` (0), `Present` (1), `Absent` (2), `NotifiedAbsence` (3)
   - **Use:** Display the passenger list with current attendance status. `NotifiedAbsence` rows show a "notified" badge and cannot be changed to `Absent` (the backend prevents this). `Unknown` is the default — the driver marks each passenger.
@@ -430,8 +433,10 @@
     - `403 FORBIDDEN` → "You are not the assigned driver for this trip"
     - `404 NOT_FOUND` → "Trip not found"
   - **Side effects:** None
+  - **Note:** the backend's `GetTripAttendance` only checks `Role == Driver`, not trip ownership — any driver can *read* any trip's passenger list (the *write* path correctly enforces Hard Rule 5). Flagged for a backend fix, not blocking this phase.
+  - **Verified live:** response shape and `PUT` round-trip confirmed against the running backend.
 
-- [ ] `PUT /trips/{id}/attendance` — mark attendance for passengers
+- [x] `PUT /trips/{id}/attendance` — mark attendance for passengers
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ records: [{ userId: int ✱, status: string ✱ }] }` — status values: `"Present"`, `"Absent"`, `"NotifiedAbsence"`
   - **Response:** `204 No Content`
@@ -444,10 +449,10 @@
 
 ### Screen: Attendance
 
-- [ ] List of passengers with name and attendance toggle
-- [ ] Each row: user name, three-state toggle → Present (green check) / Absent (red X) / Unknown (grey dash)
-- [ ] Rows with `NotifiedAbsence` status: show "Notified absence" badge (blue), toggle disabled
-- [ ] "Save" button at bottom → `PUT /trips/{id}/attendance`
+- [x] List of passengers with name and attendance toggle
+- [x] Each row: user name, three-state toggle → Present (green check) / Absent (red X) / Unknown (grey dash)
+- [x] Rows with `NotifiedAbsence` status: show "Notified absence" badge (blue), toggle disabled
+- [x] "Save" button at bottom → `PUT /trips/{id}/attendance` — disabled until something actually changed, sends only the diffed rows
 - [ ] Accessible from Active Trip screen via "Passengers" button
 
 ---

@@ -10,7 +10,8 @@
 ///   /driver            → DriverHomeScreen    (role guard: Driver)
 ///   /driver/active-trip     → ActiveTripScreen
 ///   /driver/trip-start      → TripStartScreen
-///   /driver/incidents/new   → ReportIncidentScreen
+///   /driver/incidents/new   → ReportIncidentScreen (Phase 9 — placeholder)
+///   /driver/attendance      → AttendanceScreen
 ///
 /// The splash screen handles the boot token-refresh check and then
 /// redirects to either /login (no session) or the appropriate home
@@ -25,6 +26,9 @@ import '../screens/auth/splash_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/employee/employee_home_screen.dart';
 import '../screens/driver/driver_home_screen.dart';
+import '../screens/driver/trip_start_screen.dart';
+import '../screens/driver/active_trip_screen.dart';
+import '../screens/driver/attendance_screen.dart';
 import '../utils/enums.dart';
 
 // ── Route names ───────────────────────────────────────────────────────────
@@ -126,15 +130,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path:    'active-trip',
-            builder: (_, __) => const _PlaceholderScreen('Active Trip'),
+            // tripId is required — reached only after TripStartScreen has
+            // already started (or attached to) the trip in provider state.
+            builder: (_, state) => ActiveTripScreen(tripId: state.extra as int),
           ),
           GoRoute(
             path:    'trip-start',
-            builder: (_, __) => const _PlaceholderScreen('Start Trip'),
+            // Phase 6 passes the tapped trip's id as `extra`.
+            builder: (_, state) => TripStartScreen(tripId: state.extra as int),
           ),
           GoRoute(
             path:    'incidents/new',
-            builder: (_, __) => const _PlaceholderScreen('Report Incident'),
+            // Phase 9 — placeholder for now; tripId carried through ready to consume.
+            builder: (_, state) => _PlaceholderScreen(
+              'Report Incident',
+              tripId: state.extra as int?,
+            ),
+          ),
+          GoRoute(
+            path:    'attendance',
+            builder: (_, state) => AttendanceScreen(tripId: state.extra as int),
           ),
         ],
       ),
@@ -159,13 +174,20 @@ String _homeForRole(UserRole? role) {
 
 class _PlaceholderScreen extends StatelessWidget {
   final String title;
-  const _PlaceholderScreen(this.title);
+  final int?   tripId;
+  const _PlaceholderScreen(this.title, {this.tripId});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: Center(child: Text('$title — coming in a later phase')),
+      body: Center(
+        child: Text(
+          tripId != null
+              ? '$title — coming in a later phase (trip #$tripId)'
+              : '$title — coming in a later phase',
+        ),
+      ),
     );
   }
 }

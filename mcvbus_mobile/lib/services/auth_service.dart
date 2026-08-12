@@ -114,7 +114,20 @@ class AuthService {
       return const Failure('NETWORK_ERROR', 'No connection. Please try again.');
     }
 
-    final error = ApiError.fromJson(data as Map<String, dynamic>);
+    // Not every error response is RFC 7807 JSON — e.g. the rate-limiter
+    // returns a plain-text body ("Too many requests.") for 429. Casting
+    // straight to Map threw a TypeError here that wasn't a DioException,
+    // so it escaped this catch block entirely and left login() awaiting
+    // forever — the screen's loading spinner never resolved either way.
+    if (data is! Map<String, dynamic>) {
+      return Failure(
+        e.response?.statusCode == 429 ? 'RATE_LIMITED' : 'UNKNOWN',
+        data is String && data.trim().isNotEmpty ? data : 'Something went wrong. Please try again.',
+        retryAfterSeconds: retryAfterSeconds,
+      );
+    }
+
+    final error = ApiError.fromJson(data);
     return Failure(
       error.code,
       error.title,

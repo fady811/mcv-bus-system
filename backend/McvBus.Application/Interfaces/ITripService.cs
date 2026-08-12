@@ -8,6 +8,7 @@ public interface ITripService
     Task<PagedResult<TripSummaryDto>> GetTripsAsync(TripListQuery query, CancellationToken ct);
     Task<TripDetailDto> GetTripByIdAsync(int tripId, CancellationToken ct);
     Task<IReadOnlyList<TripSummaryDto>> GetMyTripsAsync(int driverId, DateOnly from, DateOnly to, CancellationToken ct);
+    Task<IReadOnlyList<TripSummaryDto>> GetMyTripsForEmployeeAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct);
     Task<TripActiveDto?> GetActiveTripForEmployeeAsync(int userId, CancellationToken ct);
     Task<IReadOnlyList<TripSummaryDto>> GetStaleTripsAsync(CancellationToken ct);
     Task<TripDetailDto> CreateTripAsync(CreateTripRequest request, CancellationToken ct);

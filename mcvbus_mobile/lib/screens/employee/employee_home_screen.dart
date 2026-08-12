@@ -3,6 +3,7 @@
 /// Tab 0: TrackScreen         (Phase 2 — live bus tracking)
 /// Tab 1: NotificationsScreen (Phase 3 — notifications inbox)
 /// Tab 2: RequestsScreen      (Phase 4 — My Requests)
+/// Tab 3: HistoryScreen       (Phase 5 — Trip History & Ratings)
 library;
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import '../../store/notification_provider.dart';
 import 'track_screen.dart';
 import 'notifications_screen.dart';
 import 'requests_screen.dart';
+import 'history_screen.dart';
 
 class EmployeeHomeScreen extends ConsumerStatefulWidget {
   const EmployeeHomeScreen({super.key});
@@ -39,7 +41,11 @@ class _EmployeeHomeScreenState extends ConsumerState<EmployeeHomeScreen> {
           ? AppBar(
               backgroundColor: const Color(0xFF161B22),
               title: Text(
-                _tabIndex == 1 ? 'Notifications' : 'My Requests',
+                switch (_tabIndex) {
+                  1 => 'Notifications',
+                  2 => 'My Requests',
+                  _ => 'Trip History',
+                },
                 style: const TextStyle(color: Colors.white),
               ),
               actions: [
@@ -88,6 +94,7 @@ class _EmployeeHomeScreenState extends ConsumerState<EmployeeHomeScreen> {
           TrackScreen(),
           NotificationsScreen(),
           RequestsScreen(),
+          HistoryScreen(),
         ],
       ),
 
@@ -123,6 +130,11 @@ class _EmployeeHomeScreenState extends ConsumerState<EmployeeHomeScreen> {
             icon:         Icon(Icons.list_alt_outlined),
             selectedIcon: Icon(Icons.list_alt),
             label:        'Requests',
+          ),
+          const NavigationDestination(
+            icon:         Icon(Icons.history_outlined),
+            selectedIcon: Icon(Icons.history),
+            label:        'History',
           ),
         ],
       ),

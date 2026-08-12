@@ -46,9 +46,10 @@ enum IncidentSeverity {
 }
 
 enum AttendanceStatus {
-  present,          // 0
-  absent,           // 1
-  notifiedAbsence,  // 2
+  unknown,          // 0
+  present,          // 1
+  absent,           // 2
+  notifiedAbsence,  // 3
 }
 
 enum AbsenceReason {
