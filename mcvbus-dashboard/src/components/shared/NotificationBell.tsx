@@ -16,7 +16,7 @@ import { apiClient } from '@/api/client'
 import { API } from '@/lib/constants'
 import { queryClient } from '@/lib/queryClient'
 import { useUiStore } from '@/store/ui.store'
-import type { NotificationItem, PagedResult } from '@/types/api.types'
+import type { NotificationItem } from '@/types/api.types'
 import { cn } from '@/lib/utils'
 
 export function NotificationBell() {

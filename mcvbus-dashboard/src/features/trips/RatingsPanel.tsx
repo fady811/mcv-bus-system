@@ -70,7 +70,7 @@ export function RatingsPanel({ tripId }: RatingsPanelProps) {
         {distribution.map((d) => (
           <div key={d.star} className="flex items-center gap-2 text-xs">
             <span className="w-3 text-muted-foreground">{d.star}</span>
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/5">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
               <div
                 className={cn('h-full rounded-full bg-amber-400')}
                 style={{ width: `${(d.count / maxCount) * 100}%` }}
@@ -86,7 +86,7 @@ export function RatingsPanel({ tripId }: RatingsPanelProps) {
           {data.comments
             .filter((c) => c.comment)
             .map((c, i) => (
-              <div key={i} className="rounded-lg bg-white/5 p-2.5 text-xs">
+              <div key={i} className="rounded-lg bg-muted p-2.5 text-xs">
                 <div className="mb-1 flex items-center gap-1 text-amber-400">
                   {Array.from({ length: Math.round(c.tripRating) }).map((_, j) => (
                     <Star key={j} className="h-3 w-3 fill-current" />

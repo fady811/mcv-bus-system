@@ -190,8 +190,8 @@ export function StopFormModal({ open, onOpenChange, stop }: StopFormModalProps) 
                 )}
               </Map>
               {!markerSet && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20">
-                  <span className="rounded-full bg-black/50 px-3 py-1 text-xs text-white/70">
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/40">
+                  <span className="rounded-full bg-background/70 border border-border px-3 py-1 text-xs text-muted-foreground backdrop-blur-sm">
                     Click the map to place the stop
                   </span>
                 </div>

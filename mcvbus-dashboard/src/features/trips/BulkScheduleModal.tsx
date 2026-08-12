@@ -371,7 +371,7 @@ export function BulkScheduleModal({ open, onOpenChange }: BulkScheduleModalProps
                   {skipDates.map((d) => (
                     <span
                       key={d}
-                      className="flex items-center gap-1 rounded-full bg-white/5 px-2.5 py-0.5 text-xs text-muted-foreground"
+                      className="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground"
                     >
                       {d}
                       <button

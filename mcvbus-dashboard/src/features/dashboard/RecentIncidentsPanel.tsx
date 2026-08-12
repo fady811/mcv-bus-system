@@ -26,18 +26,18 @@ const SEVERITY_LABEL: Record<number, string> = {
 }
 
 const SEVERITY_COLOUR: Record<number, string> = {
-  1: 'text-green-400',
-  2: 'text-blue-400',
-  3: 'text-amber-400',
-  4: 'text-orange-400',
-  5: 'text-red-400',
+  1: 'text-green-500',
+  2: 'text-blue-500',
+  3: 'text-amber-500',
+  4: 'text-orange-500',
+  5: 'text-red-500',
 }
 
 const SEVERITY_DOT: Record<number, string> = {
-  1: 'bg-green-400',
-  2: 'bg-blue-400',
-  3: 'bg-amber-400',
-  4: 'bg-orange-400',
+  1: 'bg-green-500',
+  2: 'bg-blue-500',
+  3: 'bg-amber-500',
+  4: 'bg-orange-500',
   5: 'bg-red-500',
 }
 
@@ -52,13 +52,11 @@ function IncidentRow({ incident, onClick }: IncidentRowProps) {
   return (
     <button
       onClick={onClick}
-      className="group flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="group flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       {/* Severity dot */}
       <div className="mt-1.5 flex-shrink-0">
-        <span
-          className={cn('block h-2 w-2 rounded-full', SEVERITY_DOT[incident.severity])}
-        />
+        <span className={cn('block h-2 w-2 rounded-full', SEVERITY_DOT[incident.severity])} />
       </div>
 
       {/* Content */}
@@ -90,10 +88,10 @@ function PanelSkeleton() {
     <div className="space-y-1 p-1">
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={i} className="flex items-start gap-3 px-3 py-2.5">
-          <Skeleton className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-white/10" />
+          <Skeleton className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full" />
           <div className="flex-1 space-y-1.5">
-            <Skeleton className="h-4 w-36 bg-white/10" />
-            <Skeleton className="h-3 w-24 bg-white/10" />
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-3 w-24" />
           </div>
         </div>
       ))}
@@ -116,14 +114,14 @@ export function RecentIncidentsPanel() {
   const incidents: IncidentSummary[] = data?.items ?? []
 
   return (
-    <div className="flex h-full flex-col rounded-2xl bg-white/5 border border-white/10">
+    <div className="flex h-full flex-col rounded-2xl bg-card border border-border">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 text-red-400" />
+          <AlertTriangle className="h-4 w-4 text-red-500" />
           <h3 className="text-sm font-semibold text-foreground">Open Incidents</h3>
           {!isLoading && incidents.length > 0 && (
-            <span className="rounded-full bg-red-500/20 px-1.5 py-0.5 text-[11px] font-medium text-red-400">
+            <span className="rounded-full bg-red-500/15 px-1.5 py-0.5 text-[11px] font-medium text-red-500">
               {incidents.length}
             </span>
           )}
@@ -159,7 +157,7 @@ export function RecentIncidentsPanel() {
           <IncidentRow
             key={incident.incidentId}
             incident={incident}
-            onClick={() => navigate(`/incidents`)}
+            onClick={() => navigate('/incidents')}
           />
         ))}
       </div>

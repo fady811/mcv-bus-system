@@ -91,7 +91,7 @@ export function LoginForm() {
       if (status === 422 && apiErrors) {
         // Field-level validation errors from the API
         Object.entries(apiErrors).forEach(([field, messages]) => {
-          const key = field.toLowerCase() as keyof FormValues
+          const key = field.toLowerCase()
           if (key === 'employeenumber') {
             setError('employeeNumber', { message: messages[0] })
           } else if (key === 'password') {
@@ -167,7 +167,7 @@ export function LoginForm() {
             placeholder="e.g. EMP-0042"
             disabled={mutation.isPending || isLocked}
             className={cn(
-              'bg-white/5 border-white/10 focus-visible:ring-primary',
+              'bg-input/50 border-input focus-visible:ring-primary',
               errors.employeeNumber && 'border-destructive focus-visible:ring-destructive',
             )}
             {...register('employeeNumber')}
@@ -190,7 +190,7 @@ export function LoginForm() {
               placeholder="••••••••"
               disabled={mutation.isPending || isLocked}
               className={cn(
-                'bg-white/5 border-white/10 pr-10 focus-visible:ring-primary',
+                'bg-input/50 border-input pr-10 focus-visible:ring-primary',
                 errors.password && 'border-destructive focus-visible:ring-destructive',
               )}
               {...register('password')}

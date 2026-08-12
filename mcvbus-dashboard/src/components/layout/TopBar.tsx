@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { LogOut, KeyRound, Wifi, WifiOff } from 'lucide-react'
+import { LogOut, KeyRound, Wifi, WifiOff, Sun, Moon, Monitor } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,45 +12,88 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { NotificationBell } from '@/components/shared/NotificationBell'
 import { ChangePasswordModal } from '@/features/auth/ChangePasswordModal'
 import { useAuthStore } from '@/store/auth.store'
 import { useUiStore } from '@/store/ui.store'
 import { authApi } from '@/api/auth.api'
 import { REFRESH_TOKEN_KEY } from '@/lib/constants'
+import { useTheme, type Theme } from '@/hooks/useTheme'
 import { cn } from '@/lib/utils'
 
 /** Map route paths to human-readable titles */
 const PAGE_TITLES: Record<string, string> = {
-  '/dashboard':       'Dashboard',
-  '/trips':           'Trips',
-  '/requests':        'Requests',
-  '/incidents':       'Incidents',
-  '/reports':         'Reports',
-  '/users':           'Users',
-  '/network/stops':   'Stops',
-  '/network/routes':  'Routes',
-  '/network/buses':   'Buses',
-  '/audit-logs':      'Audit Logs',
-  '/settings':        'Settings',
+  '/dashboard':      'Dashboard',
+  '/trips':          'Trips',
+  '/requests':       'Requests',
+  '/incidents':      'Incidents',
+  '/reports':        'Reports',
+  '/users':          'Users',
+  '/network/stops':  'Stops',
+  '/network/routes': 'Routes',
+  '/network/buses':  'Buses',
+  '/audit-logs':     'Audit Logs',
+  '/settings':       'Settings',
 }
 
 function getPageTitle(pathname: string): string {
-  // Exact match first
   if (PAGE_TITLES[pathname]) return PAGE_TITLES[pathname]
-  // Trip detail: /trips/:id
   if (/^\/trips\/\d+$/.test(pathname)) return 'Trip Detail'
   return ''
 }
 
 function initials(name: string) {
-  return name
-    .split(' ')
-    .slice(0, 2)
-    .map((s) => s[0])
-    .join('')
-    .toUpperCase()
+  return name.split(' ').slice(0, 2).map((s) => s[0]).join('').toUpperCase()
 }
+
+// ── Theme toggle ──────────────────────────────────────────────────────────
+
+const THEME_CYCLE: Theme[] = ['system', 'light', 'dark']
+const THEME_ICON: Record<Theme, React.ElementType> = {
+  system: Monitor,
+  light:  Sun,
+  dark:   Moon,
+}
+const THEME_LABEL: Record<Theme, string> = {
+  system: 'System',
+  light:  'Light',
+  dark:   'Dark',
+}
+
+function ThemeToggle() {
+  const { theme, setTheme } = useTheme()
+  const Icon = THEME_ICON[theme]
+
+  function cycle() {
+    const next = THEME_CYCLE[(THEME_CYCLE.indexOf(theme) + 1) % THEME_CYCLE.length]
+    setTheme(next)
+  }
+
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9"
+            onClick={cycle}
+            aria-label={`Theme: ${THEME_LABEL[theme]}`}
+          >
+            <Icon className="h-4 w-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">
+          <p className="text-xs">{THEME_LABEL[theme]}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
+
+// ── TopBar ────────────────────────────────────────────────────────────────
 
 export function TopBar({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void }) {
   const { user, clearAuth } = useAuthStore()
@@ -75,11 +118,11 @@ export function TopBar({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
 
   return (
     <header className="flex h-16 shrink-0 items-center gap-4 border-b border-border bg-card/50 px-6">
-      {/* Mobile menu toggle — visible below md */}
+      {/* Mobile menu toggle */}
       {onMobileMenuToggle && (
         <button
           onClick={onMobileMenuToggle}
-          className="mr-1 rounded-md p-1.5 text-muted-foreground hover:bg-white/5 md:hidden"
+          className="mr-1 rounded-md p-1.5 text-muted-foreground hover:bg-accent md:hidden"
           aria-label="Open menu"
         >
           <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -91,30 +134,35 @@ export function TopBar({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
       {/* Page title */}
       <h1 className="flex-1 text-base font-semibold text-foreground">{pageTitle}</h1>
 
-      {/* SignalR offline banner */}
+      {/* SignalR offline indicator */}
       {signalROffline && (
-        <div className="flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-400">
+        <div className="flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-500">
           <WifiOff className="h-3 w-3" />
           Real-time offline
         </div>
       )}
 
       {!signalROffline && (
-        <div className="hidden items-center gap-1 text-xs text-green-400/70 md:flex">
+        <div className="hidden items-center gap-1 text-xs text-green-500/70 md:flex">
           <Wifi className="h-3 w-3" />
           Live
         </div>
       )}
 
-      <Separator orientation="vertical" className="h-5 bg-border" />
+      <Separator orientation="vertical" className="h-5" />
+
+      {/* Theme toggle */}
+      <ThemeToggle />
 
       {/* Notification bell */}
       <NotificationBell />
 
+      <Separator orientation="vertical" className="h-5" />
+
       {/* User avatar menu */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="flex items-center gap-2.5 rounded-lg p-1.5 hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <button className="flex items-center gap-2.5 rounded-lg p-1.5 hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             <Avatar className="h-7 w-7">
               <AvatarFallback className="bg-primary/20 text-[11px] font-semibold text-primary">
                 {user ? initials(user.fullName) : '?'}
@@ -166,11 +214,7 @@ export function TopBar({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* Change-password modal — owned here, opened from avatar menu */}
-      <ChangePasswordModal
-        open={changePasswordOpen}
-        onOpenChange={setChangePasswordOpen}
-      />
+      <ChangePasswordModal open={changePasswordOpen} onOpenChange={setChangePasswordOpen} />
     </header>
   )
 }

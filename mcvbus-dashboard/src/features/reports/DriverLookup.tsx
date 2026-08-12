@@ -53,7 +53,7 @@ export function DriverLookup({ from, to }: ReportDateRange) {
                   setDriverId(d.userId)
                   setSearch(d.fullName)
                 }}
-                className="block w-full px-3 py-2 text-left text-sm hover:bg-white/5"
+                className="block w-full px-3 py-2 text-left text-sm hover:bg-accent"
               >
                 {d.fullName} <span className="text-xs text-muted-foreground">({d.employeeNumber})</span>
               </button>
@@ -110,7 +110,7 @@ export function DriverLookup({ from, to }: ReportDateRange) {
                     return (
                       <div key={star} className="flex items-center gap-2 text-xs">
                         <span className="w-3 text-muted-foreground">{star}</span>
-                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/5">
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                           <div
                             className="h-full rounded-full bg-amber-400"
                             style={{ width: `${(count / max) * 100}%` }}

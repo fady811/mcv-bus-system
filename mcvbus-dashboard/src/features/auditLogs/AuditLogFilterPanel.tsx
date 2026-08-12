@@ -65,7 +65,7 @@ export function AuditLogFilterPanel({ filters, onChange, userLabel, onUserLabelC
                   onUserLabelChange(u.fullName)
                   setUserSearchOpen(false)
                 }}
-                className="block w-full px-3 py-2 text-left text-sm hover:bg-white/5"
+                className="block w-full px-3 py-2 text-left text-sm hover:bg-accent"
               >
                 {u.fullName} <span className="text-xs text-muted-foreground">({u.employeeNumber})</span>
               </button>

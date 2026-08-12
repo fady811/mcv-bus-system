@@ -25,7 +25,7 @@ export default function AppLayout() {
         {mobileSidebarOpen && (
           <>
             <div
-              className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm md:hidden"
+              className="fixed inset-0 z-30 bg-background/60 backdrop-blur-sm md:hidden"
               onClick={() => setMobileSidebarOpen(false)}
             />
             <div

@@ -83,9 +83,9 @@ function SummaryGridSkeleton() {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4" aria-busy="true">
       {TILES.map((t) => (
-        <div key={t.key} className="rounded-2xl bg-white/5 border border-white/10 p-5">
-          <Skeleton className="mb-3 h-4 w-28 bg-white/10" />
-          <Skeleton className="h-8 w-16 bg-white/10" />
+        <div key={t.key} className="rounded-2xl bg-card border border-border p-5">
+          <Skeleton className="mb-3 h-4 w-28" />
+          <Skeleton className="h-8 w-16" />
         </div>
       ))}
     </div>
@@ -154,7 +154,7 @@ export function SummaryGrid() {
 
   if (error || !data) {
     return (
-      <div className="rounded-2xl bg-white/5 border border-white/10 p-6 text-sm text-muted-foreground">
+      <div className="rounded-2xl bg-card border border-border p-6 text-sm text-muted-foreground">
         Failed to load summary metrics.
       </div>
     )
