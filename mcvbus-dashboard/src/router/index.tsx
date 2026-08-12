@@ -5,9 +5,10 @@
  * AppBootstrap wraps the tree and handles the one-time "do I have a stored
  * refresh token?" silent login on hard refresh.
  */
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute'
+import { PageErrorBoundary } from '@/components/shared/PageErrorBoundary'
 import { useAuthStore } from '@/store/auth.store'
 import { REFRESH_TOKEN_KEY, PERMISSIONS } from '@/lib/constants'
 import { authApi } from '@/api/auth.api'
@@ -29,8 +30,18 @@ const RoutesPage = lazy(() => import('@/pages/RoutesPage'))
 const BusesPage = lazy(() => import('@/pages/BusesPage'))
 const AuditLogsPage = lazy(() => import('@/pages/AuditLogsPage'))
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'))
+const JobsPage = lazy(() => import('@/pages/JobsPage'))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
 const ForbiddenPage = lazy(() => import('@/pages/ForbiddenPage'))
+
+// ── Helper: wrap a page element in Suspense + PageErrorBoundary ───────────
+function Page({ children }: { children: ReactNode }) {
+  return (
+    <PageErrorBoundary>
+      <Suspense fallback={<PageLoader />}>{children}</Suspense>
+    </PageErrorBoundary>
+  )
+}
 
 // ── Loading fallback ──────────────────────────────────────────────────────
 function PageLoader() {
@@ -54,138 +65,71 @@ const router = createBrowserRouter(
       children: [
         {
           element: (
-            <Suspense fallback={<PageLoader />}>
+            <Page>
               <AppLayout />
-            </Suspense>
+            </Page>
           ),
           children: [
             { index: true, element: <Navigate to="/dashboard" replace /> },
             {
               path: 'dashboard',
-              element: (
-                <Suspense fallback={<PageLoader />}>
-                  <DashboardHomePage />
-                </Suspense>
-              ),
+              element: <Page><DashboardHomePage /></Page>,
             },
             {
               path: 'trips',
               element: <ProtectedRoute permissionKey={[PERMISSIONS.ViewLiveMap, PERMISSIONS.ScheduleTrips]} />,
               children: [
-                {
-                  index: true,
-                  element: (
-                    <Suspense fallback={<PageLoader />}>
-                      <TripsListPage />
-                    </Suspense>
-                  ),
-                },
-                {
-                  path: ':id',
-                  element: (
-                    <Suspense fallback={<PageLoader />}>
-                      <TripDetailPage />
-                    </Suspense>
-                  ),
-                },
+                { index: true, element: <Page><TripsListPage /></Page> },
+                { path: ':id', element: <Page><TripDetailPage /></Page> },
               ],
             },
             {
               path: 'requests',
               element: <ProtectedRoute permissionKey={PERMISSIONS.ApproveRequests} />,
               children: [
-                {
-                  index: true,
-                  element: (
-                    <Suspense fallback={<PageLoader />}>
-                      <RequestsPage />
-                    </Suspense>
-                  ),
-                },
+                { index: true, element: <Page><RequestsPage /></Page> },
               ],
             },
             {
               path: 'incidents',
               element: <ProtectedRoute permissionKey={PERMISSIONS.HandleIncidents} />,
               children: [
-                {
-                  index: true,
-                  element: (
-                    <Suspense fallback={<PageLoader />}>
-                      <IncidentsPage />
-                    </Suspense>
-                  ),
-                },
+                { index: true, element: <Page><IncidentsPage /></Page> },
               ],
             },
             {
               path: 'reports',
               element: <ProtectedRoute permissionKey={PERMISSIONS.ViewReports} />,
               children: [
-                {
-                  index: true,
-                  element: (
-                    <Suspense fallback={<PageLoader />}>
-                      <ReportsPage />
-                    </Suspense>
-                  ),
-                },
+                { index: true, element: <Page><ReportsPage /></Page> },
               ],
             },
             {
               path: 'users',
               element: <ProtectedRoute permissionKey={PERMISSIONS.ManageUsers} />,
               children: [
-                {
-                  index: true,
-                  element: (
-                    <Suspense fallback={<PageLoader />}>
-                      <UsersPage />
-                    </Suspense>
-                  ),
-                },
+                { index: true, element: <Page><UsersPage /></Page> },
               ],
             },
             {
               path: 'network/stops',
               element: <ProtectedRoute permissionKey={PERMISSIONS.ManageRoutes} />,
               children: [
-                {
-                  index: true,
-                  element: (
-                    <Suspense fallback={<PageLoader />}>
-                      <StopsPage />
-                    </Suspense>
-                  ),
-                },
+                { index: true, element: <Page><StopsPage /></Page> },
               ],
             },
             {
               path: 'network/routes',
               element: <ProtectedRoute permissionKey={PERMISSIONS.ManageRoutes} />,
               children: [
-                {
-                  index: true,
-                  element: (
-                    <Suspense fallback={<PageLoader />}>
-                      <RoutesPage />
-                    </Suspense>
-                  ),
-                },
+                { index: true, element: <Page><RoutesPage /></Page> },
               ],
             },
             {
               path: 'network/buses',
               element: <ProtectedRoute permissionKey={PERMISSIONS.ManageBuses} />,
               children: [
-                {
-                  index: true,
-                  element: (
-                    <Suspense fallback={<PageLoader />}>
-                      <BusesPage />
-                    </Suspense>
-                  ),
-                },
+                { index: true, element: <Page><BusesPage /></Page> },
               ],
             },
             {
@@ -195,28 +139,21 @@ const router = createBrowserRouter(
               // ViewAuditLogs should get in.
               element: <ProtectedRoute permissionKey={PERMISSIONS.ViewAuditLogs} />,
               children: [
-                {
-                  index: true,
-                  element: (
-                    <Suspense fallback={<PageLoader />}>
-                      <AuditLogsPage />
-                    </Suspense>
-                  ),
-                },
+                { index: true, element: <Page><AuditLogsPage /></Page> },
               ],
             },
             {
               path: 'settings',
               element: <ProtectedRoute role="SuperAdmin" />,
               children: [
-                {
-                  index: true,
-                  element: (
-                    <Suspense fallback={<PageLoader />}>
-                      <SettingsPage />
-                    </Suspense>
-                  ),
-                },
+                { index: true, element: <Page><SettingsPage /></Page> },
+              ],
+            },
+            {
+              path: 'jobs',
+              element: <ProtectedRoute permissionKey={PERMISSIONS.ViewReports} />,
+              children: [
+                { index: true, element: <Page><JobsPage /></Page> },
               ],
             },
           ],
@@ -225,19 +162,11 @@ const router = createBrowserRouter(
     },
     {
       path: '/403',
-      element: (
-        <Suspense fallback={<PageLoader />}>
-          <ForbiddenPage />
-        </Suspense>
-      ),
+      element: <Page><ForbiddenPage /></Page>,
     },
     {
       path: '*',
-      element: (
-        <Suspense fallback={<PageLoader />}>
-          <NotFoundPage />
-        </Suspense>
-      ),
+      element: <Page><NotFoundPage /></Page>,
     },
   ],
   { future: { v7_relativeSplatPath: true } },

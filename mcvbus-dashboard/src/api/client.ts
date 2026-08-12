@@ -8,9 +8,11 @@
  * infinite recursion.
  */
 import axios, { type AxiosRequestConfig } from 'axios'
+import { toast } from 'sonner'
 import { API_URL, REFRESH_TOKEN_KEY } from '@/lib/constants'
 import { useAuthStore } from '@/store/auth.store'
-import type { RefreshResponse } from '@/types/api.types'
+import { useUiStore } from '@/store/ui.store'
+import type { ApiError, RefreshResponse } from '@/types/api.types'
 import { API } from '@/lib/constants'
 
 // ── Plain client for refresh calls (no auth interceptor) ──────────────────
@@ -54,6 +56,30 @@ apiClient.interceptors.response.use(
     const originalRequest = err.config
     const status = err.response?.status
 
+    // ── 403 Forbidden ─────────────────────────────────────────────────────
+    if (status === 403) {
+      toast.error("You don't have permission for this action")
+      return Promise.reject(error)
+    }
+
+    // ── 429 Rate Limited ──────────────────────────────────────────────────
+    if (status === 429) {
+      const retryAfterHeader = (err as { response?: { headers?: Record<string, string> } })
+        .response?.headers?.['retry-after']
+      const seconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) : 60
+      useUiStore.getState().setRateLimit(seconds)
+      return Promise.reject(error)
+    }
+
+    // ── 500 Internal Server Error ─────────────────────────────────────────
+    if (status !== undefined && status >= 500) {
+      const apiErr = (err as { response?: { data?: ApiError } }).response?.data
+      console.error('[API 500]', apiErr ?? error)
+      toast.error(apiErr?.title ?? 'Something went wrong. Please try again.')
+      return Promise.reject(error)
+    }
+
+    // ── 401 → silent refresh ───────────────────────────────────────────────
     if (status !== 401 || originalRequest._retry) {
       return Promise.reject(error)
     }

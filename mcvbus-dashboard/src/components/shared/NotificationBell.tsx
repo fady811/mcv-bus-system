@@ -1,4 +1,14 @@
+/**
+ * Notification bell — TopBar dropdown.
+ *
+ * - Shows latest 10 notifications with unread badge.
+ * - Clicking a notification marks it read + deep-links to the related entity.
+ * - Polls GET /notifications/unread-count every 60 s as a fallback for any
+ *   missed SignalR NotificationReceived events.
+ * - "Mark all read" clears badge and invalidates the list.
+ */
 import { useQuery, useMutation } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { Bell } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import {
@@ -16,12 +26,32 @@ import { apiClient } from '@/api/client'
 import { API } from '@/lib/constants'
 import { queryClient } from '@/lib/queryClient'
 import { useUiStore } from '@/store/ui.store'
-import type { NotificationItem } from '@/types/api.types'
+import type { NotificationItem, UnreadCountResponse } from '@/types/api.types'
 import { cn } from '@/lib/utils'
 
-export function NotificationBell() {
-  const unreadCount = useUiStore((s) => s.unreadNotificationsCount)
+// ── Deep-link resolver ────────────────────────────────────────────────────
 
+function resolveDeepLink(
+  entityType: NotificationItem['relatedEntityType'],
+  entityId: number | null,
+): string | null {
+  if (!entityType || !entityId) return null
+  switch (entityType) {
+    case 'Trip':     return `/trips/${entityId}`
+    case 'Incident': return `/incidents`   // detail drawer opened by query param not yet wired
+    case 'Request':  return `/requests`
+    default:         return null
+  }
+}
+
+// ── Component ─────────────────────────────────────────────────────────────
+
+export function NotificationBell() {
+  const navigate = useNavigate()
+  const unreadCount = useUiStore((s) => s.unreadNotificationsCount)
+  const setUnreadCount = useUiStore((s) => s.setUnreadNotificationsCount)
+
+  // Latest 10 notifications
   const { data, isLoading } = useQuery({
     queryKey: ['notifications', { page: 1, pageSize: 10 }],
     queryFn: () =>
@@ -32,11 +62,25 @@ export function NotificationBell() {
         .then((r) => r.data),
   })
 
+  // Fallback poll every 60 s — catches any count drift when SignalR is offline
+  useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: () =>
+      apiClient
+        .get<UnreadCountResponse>(API.NOTIFICATIONS_UNREAD_COUNT)
+        .then((r) => r.data),
+    refetchInterval: 60_000,
+    // Keep the Zustand badge in sync with the server value
+    select: (res) => {
+      setUnreadCount(res.count)
+      return res
+    },
+  })
+
   const markAllRead = useMutation({
-    mutationFn: () =>
-      apiClient.post(API.NOTIFICATIONS_READ_ALL).then((r) => r.data),
+    mutationFn: () => apiClient.post(API.NOTIFICATIONS_READ_ALL).then((r) => r.data),
     onSuccess: () => {
-      useUiStore.getState().setUnreadNotificationsCount(0)
+      setUnreadCount(0)
       queryClient.invalidateQueries({ queryKey: ['notifications'] })
     },
   })
@@ -49,6 +93,12 @@ export function NotificationBell() {
       queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] })
     },
   })
+
+  function handleClick(n: NotificationItem) {
+    if (!n.isRead) markOneRead.mutate(n.notificationId)
+    const href = resolveDeepLink(n.relatedEntityType, n.relatedEntityId)
+    if (href) navigate(href)
+  }
 
   return (
     <DropdownMenu>
@@ -63,11 +113,7 @@ export function NotificationBell() {
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent
-        align="end"
-        className="w-80 border-border bg-card"
-        sideOffset={8}
-      >
+      <DropdownMenuContent align="end" className="w-80 border-border bg-card" sideOffset={8}>
         <DropdownMenuLabel className="flex items-center justify-between py-3">
           <span className="font-semibold">Notifications</span>
           {unreadCount > 0 && (
@@ -96,35 +142,38 @@ export function NotificationBell() {
               ))}
             </div>
           ) : !data?.length ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              No notifications
-            </p>
+            <p className="py-8 text-center text-sm text-muted-foreground">No notifications</p>
           ) : (
-            data.map((n) => (
-              <DropdownMenuItem
-                key={n.notificationId}
-                className={cn(
-                  'flex flex-col items-start gap-0.5 rounded-md px-3 py-2.5 cursor-pointer',
-                  !n.isRead && 'bg-primary/5',
-                )}
-                onClick={() => {
-                  if (!n.isRead) markOneRead.mutate(n.notificationId)
-                }}
-              >
-                <div className="flex w-full items-start gap-2">
-                  {!n.isRead && (
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+            data.map((n) => {
+              const hasLink = Boolean(resolveDeepLink(n.relatedEntityType, n.relatedEntityId))
+              return (
+                <DropdownMenuItem
+                  key={n.notificationId}
+                  className={cn(
+                    'flex flex-col items-start gap-0.5 rounded-md px-3 py-2.5',
+                    hasLink ? 'cursor-pointer' : 'cursor-default',
+                    !n.isRead && 'bg-primary/5',
                   )}
-                  <p className={cn('flex-1 text-xs leading-snug', !n.isRead && 'font-medium')}>
-                    {n.title}
+                  onClick={() => handleClick(n)}
+                >
+                  <div className="flex w-full items-start gap-2">
+                    {!n.isRead && (
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                    )}
+                    <p className={cn('flex-1 text-xs leading-snug', !n.isRead && 'font-medium')}>
+                      {n.title}
+                    </p>
+                    {hasLink && (
+                      <span className="shrink-0 text-[10px] text-primary">→</span>
+                    )}
+                  </div>
+                  <p className="pl-3.5 text-[11px] text-muted-foreground line-clamp-2">{n.body}</p>
+                  <p className="pl-3.5 text-[10px] text-muted-foreground/60">
+                    {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
                   </p>
-                </div>
-                <p className="pl-3.5 text-[11px] text-muted-foreground line-clamp-2">{n.body}</p>
-                <p className="pl-3.5 text-[10px] text-muted-foreground/60">
-                  {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
-                </p>
-              </DropdownMenuItem>
-            ))
+                </DropdownMenuItem>
+              )
+            })
           )}
         </ScrollArea>
       </DropdownMenuContent>

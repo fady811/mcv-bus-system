@@ -12,13 +12,19 @@ import {
   Settings,
   Network,
   ChevronDown,
+  Activity,
+  Megaphone,
+  ExternalLink,
 } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { usePermission } from '@/hooks/usePermission'
 import { useUiStore } from '@/store/ui.store'
 import { Badge } from '@/components/ui/badge'
-import { PERMISSIONS } from '@/lib/constants'
+import { PERMISSIONS, API_URL } from '@/lib/constants'
+import { BroadcastModal } from '@/features/notifications/BroadcastModal'
+
+const HANGFIRE_URL = `${API_URL.replace('/api/v1', '')}/jobs`
 
 interface NavItem {
   label: string
@@ -37,6 +43,7 @@ export function Sidebar() {
   const [networkOpen, setNetworkOpen] = useState(
     location.pathname.startsWith('/network'),
   )
+  const [broadcastOpen, setBroadcastOpen] = useState(false)
 
   const mainNav: NavItem[] = [
     { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard, permissionKeys: [PERMISSIONS.ViewLiveMap] },
@@ -72,6 +79,7 @@ export function Sidebar() {
     // GET/PUT /settings really are [Authorize(Policy = "Role:SuperAdmin")] —
     // this one stays role-gated.
     { label: 'Settings',   to: '/settings',   icon: Settings,   superAdminOnly: true },
+    { label: 'Jobs',       to: '/jobs',        icon: Activity,   permissionKeys: [PERMISSIONS.ViewReports] },
   ]
   const visibleSystemItems = systemNav.filter(
     (item) =>
@@ -185,6 +193,35 @@ export function Sidebar() {
           </div>
         )}
       </nav>
+
+      {/* Bottom utility area */}
+      <div className="border-t border-border p-3 space-y-1">
+        {/* Broadcast notification — BroadcastNotify permission */}
+        {can(PERMISSIONS.BroadcastNotify) && (
+          <button
+            onClick={() => setBroadcastOpen(true)}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <Megaphone className="h-4 w-4 shrink-0" />
+            Broadcast
+          </button>
+        )}
+
+        {/* Hangfire dashboard — SuperAdmin only, external link */}
+        {isSuperAdmin() && (
+          <a
+            href={HANGFIRE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <ExternalLink className="h-4 w-4 shrink-0" />
+            Hangfire Dashboard
+          </a>
+        )}
+      </div>
+
+      <BroadcastModal open={broadcastOpen} onOpenChange={setBroadcastOpen} />
     </aside>
   )
 }

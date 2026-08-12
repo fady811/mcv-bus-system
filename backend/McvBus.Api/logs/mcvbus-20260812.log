@@ -7674,3 +7674,1202 @@ WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NU
 SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
 FROM [Trips] AS [t]
 WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:29:11.124 +03:00 [INF] Executed DbCommand (7ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:29:11.161 +03:00 [INF] Executed DbCommand (30ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:29:11.177 +03:00 [INF] Executed DbCommand (8ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:29:11.238 +03:00 [INF] Executed DbCommand (15ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:29:11.359 +03:00 [INF] Executed DbCommand (16ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:29:11.381 +03:00 [INF] Executed DbCommand (16ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:29:12.213 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/requests?status=Pending&page=1&pageSize=20 - null null
+2026-08-12 09:29:12.213 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - null null
+2026-08-12 09:29:12.213 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/requests/pending-count - null null
+2026-08-12 09:29:12.262 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:12.262 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:12.262 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:12.270 +03:00 [INF] HTTP OPTIONS /api/v1/notifications responded 204 in 35.1689 ms
+2026-08-12 09:29:12.270 +03:00 [INF] HTTP OPTIONS /api/v1/requests responded 204 in 35.4269 ms
+2026-08-12 09:29:12.270 +03:00 [INF] HTTP OPTIONS /api/v1/requests/pending-count responded 204 in 22.4636 ms
+2026-08-12 09:29:12.286 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - 204 null null 74.4009ms
+2026-08-12 09:29:12.286 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/requests?status=Pending&page=1&pageSize=20 - 204 null null 76.6607ms
+2026-08-12 09:29:12.290 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/requests/pending-count - 204 null null 80.2056ms
+2026-08-12 09:29:12.309 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/requests/pending-count - null null
+2026-08-12 09:29:12.309 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - null null
+2026-08-12 09:29:12.314 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/requests?status=Pending&page=1&pageSize=20 - null null
+2026-08-12 09:29:12.329 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:12.332 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:12.335 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:12.342 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/hubs/tracking?access_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4IiwianRpIjoiYzZmMzFhMjMtZjkzMC00NmU0LWJkYjktNzllN2JlNTYyOTQ5Iiwicm9sZSI6IkFkbWluIiwicGVybSI6WyJNYW5hZ2VVc2VycyIsIk1hbmFnZUJ1c2VzIiwiTWFuYWdlUm91dGVzIiwiU2NoZWR1bGVUcmlwcyIsIkFwcHJvdmVSZXF1ZXN0cyIsIkhhbmRsZUluY2lkZW50cyIsIlZpZXdSZXBvcnRzIiwiVmlld0xpdmVNYXAiLCJCcm9hZGNhc3ROb3RpZnkiLCJNYW5hZ2VQZXJtaXNzaW9ucyIsIlZpZXdBdWRpdExvZ3MiXSwiZXhwIjoxNzg2NTE1OTgxLCJpc3MiOiJNY3ZCdXNBcGkiLCJhdWQiOiJNY3ZCdXNDbGllbnRzIn0.LjOmSnoSWfBzRTjfRgNdCYvdxUOxsmVHJDl6OeoJba8 - null null
+2026-08-12 09:29:12.350 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:12.402 +03:00 [INF] Failed to validate the token.
+Microsoft.IdentityModel.Tokens.SecurityTokenExpiredException: IDX10223: Lifetime validation failed. The token is expired. ValidTo (UTC): '8/12/2026 6:26:21 AM', Current time (UTC): '8/12/2026 6:29:12 AM'.
+   at Microsoft.IdentityModel.Tokens.ValidatorUtilities.ValidateLifetime(Nullable`1 notBefore, Nullable`1 expires, SecurityToken securityToken, TokenValidationParameters validationParameters)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateTokenPayloadAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+2026-08-12 09:29:12.402 +03:00 [INF] Failed to validate the token.
+Microsoft.IdentityModel.Tokens.SecurityTokenExpiredException: IDX10223: Lifetime validation failed. The token is expired. ValidTo (UTC): '8/12/2026 6:26:21 AM', Current time (UTC): '8/12/2026 6:29:12 AM'.
+   at Microsoft.IdentityModel.Tokens.ValidatorUtilities.ValidateLifetime(Nullable`1 notBefore, Nullable`1 expires, SecurityToken securityToken, TokenValidationParameters validationParameters)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateTokenPayloadAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+2026-08-12 09:29:12.402 +03:00 [INF] Failed to validate the token.
+Microsoft.IdentityModel.Tokens.SecurityTokenExpiredException: IDX10223: Lifetime validation failed. The token is expired. ValidTo (UTC): '8/12/2026 6:26:21 AM', Current time (UTC): '8/12/2026 6:29:12 AM'.
+   at Microsoft.IdentityModel.Tokens.ValidatorUtilities.ValidateLifetime(Nullable`1 notBefore, Nullable`1 expires, SecurityToken securityToken, TokenValidationParameters validationParameters)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateTokenPayloadAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+2026-08-12 09:29:12.402 +03:00 [INF] Failed to validate the token.
+Microsoft.IdentityModel.Tokens.SecurityTokenExpiredException: IDX10223: Lifetime validation failed. The token is expired. ValidTo (UTC): '8/12/2026 6:26:21 AM', Current time (UTC): '8/12/2026 6:29:12 AM'.
+   at Microsoft.IdentityModel.Tokens.ValidatorUtilities.ValidateLifetime(Nullable`1 notBefore, Nullable`1 expires, SecurityToken securityToken, TokenValidationParameters validationParameters)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateTokenPayloadAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+2026-08-12 09:29:12.462 +03:00 [INF] Bearer was not authenticated. Failure message: IDX10223: Lifetime validation failed. The token is expired. ValidTo (UTC): '8/12/2026 6:26:21 AM', Current time (UTC): '8/12/2026 6:29:12 AM'.
+2026-08-12 09:29:12.464 +03:00 [INF] Bearer was not authenticated. Failure message: IDX10223: Lifetime validation failed. The token is expired. ValidTo (UTC): '8/12/2026 6:26:21 AM', Current time (UTC): '8/12/2026 6:29:12 AM'.
+2026-08-12 09:29:12.468 +03:00 [INF] Bearer was not authenticated. Failure message: IDX10223: Lifetime validation failed. The token is expired. ValidTo (UTC): '8/12/2026 6:26:21 AM', Current time (UTC): '8/12/2026 6:29:12 AM'.
+2026-08-12 09:29:12.472 +03:00 [INF] Bearer was not authenticated. Failure message: IDX10223: Lifetime validation failed. The token is expired. ValidTo (UTC): '8/12/2026 6:26:21 AM', Current time (UTC): '8/12/2026 6:29:12 AM'.
+2026-08-12 09:29:12.498 +03:00 [INF] Authorization failed. These requirements were not met:
+DenyAnonymousAuthorizationRequirement: Requires an authenticated user.
+2026-08-12 09:29:12.498 +03:00 [INF] Authorization failed. These requirements were not met:
+DenyAnonymousAuthorizationRequirement: Requires an authenticated user.
+McvBus.Api.Authorization.PermissionRequirement
+2026-08-12 09:29:12.498 +03:00 [INF] Authorization failed. These requirements were not met:
+DenyAnonymousAuthorizationRequirement: Requires an authenticated user.
+McvBus.Api.Authorization.PermissionRequirement
+2026-08-12 09:29:12.498 +03:00 [INF] Authorization failed. These requirements were not met:
+DenyAnonymousAuthorizationRequirement: Requires an authenticated user.
+2026-08-12 09:29:12.517 +03:00 [INF] AuthenticationScheme: Bearer was challenged.
+2026-08-12 09:29:12.517 +03:00 [INF] AuthenticationScheme: Bearer was challenged.
+2026-08-12 09:29:12.517 +03:00 [INF] AuthenticationScheme: Bearer was challenged.
+2026-08-12 09:29:12.517 +03:00 [INF] AuthenticationScheme: Bearer was challenged.
+2026-08-12 09:29:12.519 +03:00 [INF] HTTP GET /api/v1/requests/pending-count responded 401 in 199.6950 ms
+2026-08-12 09:29:12.521 +03:00 [INF] HTTP GET /hubs/tracking responded 401 in 171.2210 ms
+2026-08-12 09:29:12.523 +03:00 [INF] HTTP GET /api/v1/notifications responded 401 in 196.0579 ms
+2026-08-12 09:29:12.525 +03:00 [INF] HTTP GET /api/v1/requests responded 401 in 192.7470 ms
+2026-08-12 09:29:12.528 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/requests/pending-count - 401 0 null 219.3121ms
+2026-08-12 09:29:12.532 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/hubs/tracking?access_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4IiwianRpIjoiYzZmMzFhMjMtZjkzMC00NmU0LWJkYjktNzllN2JlNTYyOTQ5Iiwicm9sZSI6IkFkbWluIiwicGVybSI6WyJNYW5hZ2VVc2VycyIsIk1hbmFnZUJ1c2VzIiwiTWFuYWdlUm91dGVzIiwiU2NoZWR1bGVUcmlwcyIsIkFwcHJvdmVSZXF1ZXN0cyIsIkhhbmRsZUluY2lkZW50cyIsIlZpZXdSZXBvcnRzIiwiVmlld0xpdmVNYXAiLCJCcm9hZGNhc3ROb3RpZnkiLCJNYW5hZ2VQZXJtaXNzaW9ucyIsIlZpZXdBdWRpdExvZ3MiXSwiZXhwIjoxNzg2NTE1OTgxLCJpc3MiOiJNY3ZCdXNBcGkiLCJhdWQiOiJNY3ZCdXNDbGllbnRzIn0.LjOmSnoSWfBzRTjfRgNdCYvdxUOxsmVHJDl6OeoJba8 - 401 0 null 189.788ms
+2026-08-12 09:29:12.535 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - 401 0 null 225.9221ms
+2026-08-12 09:29:12.540 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/requests?status=Pending&page=1&pageSize=20 - 401 0 null 225.107ms
+2026-08-12 09:29:12.562 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/auth/refresh - null null
+2026-08-12 09:29:12.567 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:12.569 +03:00 [INF] HTTP OPTIONS /api/v1/auth/refresh responded 204 in 1.7054 ms
+2026-08-12 09:29:12.572 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/auth/refresh - 204 null null 10.6668ms
+2026-08-12 09:29:12.578 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5297/api/v1/auth/refresh - application/json 107
+2026-08-12 09:29:12.584 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:12.595 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.AuthController.Refresh (McvBus.Api)'
+2026-08-12 09:29:12.605 +03:00 [INF] Route matched with {action = "Refresh", controller = "Auth"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] Refresh(McvBus.Application.DTOs.Auth.RefreshTokenRequest, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.AuthController (McvBus.Api).
+2026-08-12 09:29:12.780 +03:00 [INF] Executed DbCommand (51ms) [Parameters=[@__hash_0='?' (Size = 200)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[Id], [t].[CreatedAt], [t].[DeviceInfo], [t].[ExpiresAt], [t].[ReplacedByTokenId], [t].[RevokedAt], [t].[TokenHash], [t].[UserId], [t].[UserId0], [t].[CanSelectOwnRoute], [t].[CreatedAt0], [t].[DefaultStopId], [t].[DeletedAt], [t].[DeletedBy], [t].[EmployeeNumber], [t].[FcmToken], [t].[FullName], [t].[IsActive], [t].[LastLoginAt], [t].[PasswordHash], [t].[PhoneNumber], [t].[RoleId], [t].[RowVersion], [t].[UpdatedAt], [t].[RoleId0], [t].[RoleName], [t0].[UserId], [t0].[PermissionId], [t0].[GrantedAt], [t0].[GrantedBy], [t0].[PermissionId0], [t0].[Description], [t0].[PermissionKey]
+FROM (
+    SELECT TOP(1) [r].[Id], [r].[CreatedAt], [r].[DeviceInfo], [r].[ExpiresAt], [r].[ReplacedByTokenId], [r].[RevokedAt], [r].[TokenHash], [r].[UserId], [u].[UserId] AS [UserId0], [u].[CanSelectOwnRoute], [u].[CreatedAt] AS [CreatedAt0], [u].[DefaultStopId], [u].[DeletedAt], [u].[DeletedBy], [u].[EmployeeNumber], [u].[FcmToken], [u].[FullName], [u].[IsActive], [u].[LastLoginAt], [u].[PasswordHash], [u].[PhoneNumber], [u].[RoleId], [u].[RowVersion], [u].[UpdatedAt], [r0].[RoleId] AS [RoleId0], [r0].[RoleName]
+    FROM [RefreshTokens] AS [r]
+    INNER JOIN [Users] AS [u] ON [r].[UserId] = [u].[UserId]
+    INNER JOIN [Roles] AS [r0] ON [u].[RoleId] = [r0].[RoleId]
+    WHERE [r].[TokenHash] = @__hash_0
+) AS [t]
+LEFT JOIN (
+    SELECT [a].[UserId], [a].[PermissionId], [a].[GrantedAt], [a].[GrantedBy], [p].[PermissionId] AS [PermissionId0], [p].[Description], [p].[PermissionKey]
+    FROM [AdminPermissions] AS [a]
+    INNER JOIN [Permissions] AS [p] ON [a].[PermissionId] = [p].[PermissionId]
+) AS [t0] ON [t].[UserId0] = [t0].[UserId]
+ORDER BY [t].[Id], [t].[UserId0], [t].[RoleId0], [t0].[UserId], [t0].[PermissionId]
+2026-08-12 09:29:12.927 +03:00 [INF] Executed DbCommand (41ms) [Parameters=[@p1='?' (DbType = Int64), @p0='?' (DbType = DateTime2), @p2='?' (Size = 200), @p3='?' (DbType = DateTime2), @p4='?' (DbType = Int64), @p5='?' (DbType = DateTime2), @p6='?' (Size = 200), @p7='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SET NOCOUNT ON;
+UPDATE [RefreshTokens] SET [RevokedAt] = @p0
+OUTPUT 1
+WHERE [Id] = @p1;
+INSERT INTO [RefreshTokens] ([DeviceInfo], [ExpiresAt], [ReplacedByTokenId], [RevokedAt], [TokenHash], [UserId])
+OUTPUT INSERTED.[Id], INSERTED.[CreatedAt]
+VALUES (@p2, @p3, @p4, @p5, @p6, @p7);
+2026-08-12 09:29:13.015 +03:00 [INF] Executed DbCommand (49ms) [Parameters=[@p1='?' (DbType = Int64), @p0='?' (DbType = Int64)], CommandType='"Text"', CommandTimeout='30']
+SET IMPLICIT_TRANSACTIONS OFF;
+SET NOCOUNT ON;
+UPDATE [RefreshTokens] SET [ReplacedByTokenId] = @p0
+OUTPUT 1
+WHERE [Id] = @p1;
+2026-08-12 09:29:13.033 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.DTOs.Auth.LoginResponse'.
+2026-08-12 09:29:13.041 +03:00 [INF] Executed action McvBus.Api.Controllers.AuthController.Refresh (McvBus.Api) in 430.8777ms
+2026-08-12 09:29:13.044 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.AuthController.Refresh (McvBus.Api)'
+2026-08-12 09:29:13.047 +03:00 [INF] HTTP POST /api/v1/auth/refresh responded 200 in 463.3423 ms
+2026-08-12 09:29:13.051 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5297/api/v1/auth/refresh - 200 null application/json; charset=utf-8 472.4811ms
+2026-08-12 09:29:13.091 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - null null
+2026-08-12 09:29:13.091 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/requests?status=Pending&page=1&pageSize=20 - null null
+2026-08-12 09:29:13.091 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/hubs/tracking?access_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4IiwianRpIjoiNTczNWY5MDAtODhkOS00YjllLWI4MTMtM2VmMWFkMTA1ZTQyIiwicm9sZSI6IkFkbWluIiwicGVybSI6WyJNYW5hZ2VVc2VycyIsIk1hbmFnZUJ1c2VzIiwiTWFuYWdlUm91dGVzIiwiU2NoZWR1bGVUcmlwcyIsIkFwcHJvdmVSZXF1ZXN0cyIsIkhhbmRsZUluY2lkZW50cyIsIlZpZXdSZXBvcnRzIiwiVmlld0xpdmVNYXAiLCJCcm9hZGNhc3ROb3RpZnkiLCJNYW5hZ2VQZXJtaXNzaW9ucyIsIlZpZXdBdWRpdExvZ3MiXSwiZXhwIjoxNzg2NTE2NDUzLCJpc3MiOiJNY3ZCdXNBcGkiLCJhdWQiOiJNY3ZCdXNDbGllbnRzIn0.MXVZinY-wANYj6f0YVAJhxQOhR85Y_HiOGSRueeJMOM - null null
+2026-08-12 09:29:13.091 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/requests/pending-count - null null
+2026-08-12 09:29:13.097 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:13.104 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:13.109 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:13.115 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:13.119 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.RequestsController.GetAdminQueue (McvBus.Api)'
+2026-08-12 09:29:13.119 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.NotificationsController.GetNotifications (McvBus.Api)'
+2026-08-12 09:29:13.120 +03:00 [INF] Executing endpoint '/hubs/tracking'
+2026-08-12 09:29:13.122 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.RequestsController.GetPendingCount (McvBus.Api)'
+2026-08-12 09:29:13.126 +03:00 [INF] Route matched with {action = "GetAdminQueue", controller = "Requests"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetAdminQueue(McvBus.Application.DTOs.Requests.RequestListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.RequestsController (McvBus.Api).
+2026-08-12 09:29:13.128 +03:00 [INF] Route matched with {action = "GetNotifications", controller = "Notifications"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetNotifications(McvBus.Application.DTOs.Notifications.NotificationListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.NotificationsController (McvBus.Api).
+2026-08-12 09:29:13.134 +03:00 [INF] Route matched with {action = "GetPendingCount", controller = "Requests"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetPendingCount(System.Threading.CancellationToken) on controller McvBus.Api.Controllers.RequestsController (McvBus.Api).
+2026-08-12 09:29:13.197 +03:00 [INF] Executed DbCommand (14ms) [Parameters=[@__query_Status_Value_0='?' (Size = 1) (DbType = Byte)], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Requests] AS [r]
+WHERE [r].[Status] = @__query_Status_Value_0
+2026-08-12 09:29:13.197 +03:00 [INF] Executed DbCommand (22ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Requests] AS [r]
+WHERE [r].[Status] = CAST(0 AS tinyint)
+2026-08-12 09:29:13.209 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.DTOs.Requests.PendingCountDto'.
+2026-08-12 09:29:13.216 +03:00 [INF] Executed action McvBus.Api.Controllers.RequestsController.GetPendingCount (McvBus.Api) in 64.3678ms
+2026-08-12 09:29:13.220 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.RequestsController.GetPendingCount (McvBus.Api)'
+2026-08-12 09:29:13.223 +03:00 [INF] HTTP GET /api/v1/requests/pending-count responded 200 in 108.7997 ms
+2026-08-12 09:29:13.230 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/requests/pending-count - 200 null application/json; charset=utf-8 139.0474ms
+2026-08-12 09:29:13.234 +03:00 [INF] Executed DbCommand (39ms) [Parameters=[@__userId_0='?' (DbType = Int32), @__p_1='?' (DbType = Int32), @__p_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [n].[NotificationId], [n].[NotificationType], [n].[Title], [n].[Body], [n].[RelatedEntityType], [n].[RelatedEntityId], [n].[IsRead], [n].[CreatedAt]
+FROM [Notifications] AS [n]
+WHERE [n].[UserId] = @__userId_0
+ORDER BY [n].[CreatedAt] DESC
+OFFSET @__p_1 ROWS FETCH NEXT @__p_2 ROWS ONLY
+2026-08-12 09:29:13.250 +03:00 [INF] Executing OkObjectResult, writing value of type 'System.Collections.Generic.List`1[[McvBus.Application.DTOs.Notifications.NotificationDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:29:13.254 +03:00 [INF] Executed action McvBus.Api.Controllers.NotificationsController.GetNotifications (McvBus.Api) in 108.751ms
+2026-08-12 09:29:13.258 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.NotificationsController.GetNotifications (McvBus.Api)'
+2026-08-12 09:29:13.261 +03:00 [INF] HTTP GET /api/v1/notifications responded 200 in 164.2510 ms
+2026-08-12 09:29:13.268 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - 200 null application/json; charset=utf-8 175.319ms
+2026-08-12 09:29:13.302 +03:00 [INF] Executed DbCommand (74ms) [Parameters=[@__query_Status_Value_0='?' (Size = 1) (DbType = Byte), @__p_1='?' (DbType = Int32), @__p_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[RequestId], [t].[AdminNote], [t].[CreatedAt], [t].[Reason], [t].[RequestType], [t].[ReviewedAt], [t].[ReviewedBy], [t].[RowVersion], [t].[Status], [t].[TargetDate], [t].[UserId], [t0].[UserId], [t0].[CanSelectOwnRoute], [t0].[CreatedAt], [t0].[DefaultStopId], [t0].[DeletedAt], [t0].[DeletedBy], [t0].[EmployeeNumber], [t0].[FcmToken], [t0].[FullName], [t0].[IsActive], [t0].[LastLoginAt], [t0].[PasswordHash], [t0].[PhoneNumber], [t0].[RoleId], [t0].[RowVersion], [t0].[UpdatedAt], [t1].[UserId], [t1].[CanSelectOwnRoute], [t1].[CreatedAt], [t1].[DefaultStopId], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[EmployeeNumber], [t1].[FcmToken], [t1].[FullName], [t1].[IsActive], [t1].[LastLoginAt], [t1].[PasswordHash], [t1].[PhoneNumber], [t1].[RoleId], [t1].[RowVersion], [t1].[UpdatedAt], [r0].[RequestId], [r0].[RequestedRouteId], [r0].[RequestedStopId], [a].[RequestId], [a].[AbsenceReason], [a].[TripId], [l].[RequestId], [l].[ExpectedArrivalTime], [s].[RequestId], [s].[RequestedStopId]
+FROM (
+    SELECT [r].[RequestId], [r].[AdminNote], [r].[CreatedAt], [r].[Reason], [r].[RequestType], [r].[ReviewedAt], [r].[ReviewedBy], [r].[RowVersion], [r].[Status], [r].[TargetDate], [r].[UserId], CASE
+        WHEN [r].[Status] = CAST(0 AS tinyint) THEN 0
+        ELSE 1
+    END AS [c]
+    FROM [Requests] AS [r]
+    WHERE [r].[Status] = @__query_Status_Value_0
+    ORDER BY CASE
+        WHEN [r].[Status] = CAST(0 AS tinyint) THEN 0
+        ELSE 1
+    END, [r].[CreatedAt]
+    OFFSET @__p_1 ROWS FETCH NEXT @__p_2 ROWS ONLY
+) AS [t]
+INNER JOIN (
+    SELECT [u].[UserId], [u].[CanSelectOwnRoute], [u].[CreatedAt], [u].[DefaultStopId], [u].[DeletedAt], [u].[DeletedBy], [u].[EmployeeNumber], [u].[FcmToken], [u].[FullName], [u].[IsActive], [u].[LastLoginAt], [u].[PasswordHash], [u].[PhoneNumber], [u].[RoleId], [u].[RowVersion], [u].[UpdatedAt]
+    FROM [Users] AS [u]
+    WHERE [u].[DeletedAt] IS NULL
+) AS [t0] ON [t].[UserId] = [t0].[UserId]
+LEFT JOIN (
+    SELECT [u0].[UserId], [u0].[CanSelectOwnRoute], [u0].[CreatedAt], [u0].[DefaultStopId], [u0].[DeletedAt], [u0].[DeletedBy], [u0].[EmployeeNumber], [u0].[FcmToken], [u0].[FullName], [u0].[IsActive], [u0].[LastLoginAt], [u0].[PasswordHash], [u0].[PhoneNumber], [u0].[RoleId], [u0].[RowVersion], [u0].[UpdatedAt]
+    FROM [Users] AS [u0]
+    WHERE [u0].[DeletedAt] IS NULL
+) AS [t1] ON [t].[ReviewedBy] = [t1].[UserId]
+LEFT JOIN [RouteChangeRequests] AS [r0] ON [t].[RequestId] = [r0].[RequestId]
+LEFT JOIN [AbsenceRequests] AS [a] ON [t].[RequestId] = [a].[RequestId]
+LEFT JOIN [LateArrivalRequests] AS [l] ON [t].[RequestId] = [l].[RequestId]
+LEFT JOIN [StopChangeRequests] AS [s] ON [t].[RequestId] = [s].[RequestId]
+ORDER BY [t].[c], [t].[CreatedAt]
+2026-08-12 09:29:13.326 +03:00 [INF] Executed endpoint '/hubs/tracking'
+2026-08-12 09:29:13.333 +03:00 [INF] HTTP GET /hubs/tracking responded 101 in 224.1700 ms
+2026-08-12 09:29:13.338 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/hubs/tracking?access_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4IiwianRpIjoiNTczNWY5MDAtODhkOS00YjllLWI4MTMtM2VmMWFkMTA1ZTQyIiwicm9sZSI6IkFkbWluIiwicGVybSI6WyJNYW5hZ2VVc2VycyIsIk1hbmFnZUJ1c2VzIiwiTWFuYWdlUm91dGVzIiwiU2NoZWR1bGVUcmlwcyIsIkFwcHJvdmVSZXF1ZXN0cyIsIkhhbmRsZUluY2lkZW50cyIsIlZpZXdSZXBvcnRzIiwiVmlld0xpdmVNYXAiLCJCcm9hZGNhc3ROb3RpZnkiLCJNYW5hZ2VQZXJtaXNzaW9ucyIsIlZpZXdBdWRpdExvZ3MiXSwiZXhwIjoxNzg2NTE2NDUzLCJpc3MiOiJNY3ZCdXNBcGkiLCJhdWQiOiJNY3ZCdXNDbGllbnRzIn0.MXVZinY-wANYj6f0YVAJhxQOhR85Y_HiOGSRueeJMOM - 101 null null 247.2306ms
+2026-08-12 09:29:13.554 +03:00 [INF] Executed action McvBus.Api.Controllers.RequestsController.GetAdminQueue (McvBus.Api) in 414.7678ms
+2026-08-12 09:29:13.559 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.RequestsController.GetAdminQueue (McvBus.Api)'
+2026-08-12 09:29:13.605 +03:00 [ERR] Unhandled exception for GET /api/v1/requests
+System.Threading.Tasks.TaskCanceledException: A task was canceled.
+   at Microsoft.EntityFrameworkCore.Query.Internal.BufferedDataReader.BufferedDataRecord.InitializeAsync(DbDataReader reader, IReadOnlyList`1 columns, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.BufferedDataReader.InitializeAsync(IReadOnlyList`1 columns, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.BufferedDataReader.InitializeAsync(IReadOnlyList`1 columns, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.ExecutionStrategy.<>c__DisplayClass30_0`2.<<ExecuteAsync>b__0>d.MoveNext()
+--- End of stack trace from previous location ---
+   at Microsoft.EntityFrameworkCore.Storage.ExecutionStrategy.ExecuteImplementationAsync[TState,TResult](Func`4 operation, Func`4 verifySucceeded, TState state, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.ExecutionStrategy.ExecuteImplementationAsync[TState,TResult](Func`4 operation, Func`4 verifySucceeded, TState state, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.ExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+   at Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync[TSource](IQueryable`1 source, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync[TSource](IQueryable`1 source, CancellationToken cancellationToken)
+   at McvBus.Application.Services.RequestService.GetAdminQueueAsync(RequestListQuery query, CancellationToken ct) in C:\Users\fadyb\OneDrive\Desktop\projects\MCV\backend\McvBus.Application\Services\RequestService.cs:line 116
+   at McvBus.Api.Controllers.RequestsController.GetAdminQueue(RequestListQuery query, CancellationToken ct) in C:\Users\fadyb\OneDrive\Desktop\projects\MCV\backend\McvBus.Api\Controllers\RequestsController.cs:line 66
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.TaskOfIActionResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeInnerFilterAsync>g__Awaited|13_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Logged|17_1(ResourceInvoker invoker)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Logged|17_1(ResourceInvoker invoker)
+   at Microsoft.AspNetCore.Routing.EndpointMiddleware.<Invoke>g__AwaitRequestTask|7_0(Endpoint endpoint, Task requestTask, ILogger logger)
+   at Microsoft.AspNetCore.RateLimiting.RateLimitingMiddleware.InvokeInternal(HttpContext context, EnableRateLimitingAttribute enableRateLimitingAttribute)
+   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)
+   at Swashbuckle.AspNetCore.SwaggerUI.SwaggerUIMiddleware.Invoke(HttpContext httpContext)
+   at Swashbuckle.AspNetCore.Swagger.SwaggerMiddleware.Invoke(HttpContext httpContext, ISwaggerProvider swaggerProvider)
+   at McvBus.Api.Middleware.GlobalExceptionMiddleware.InvokeAsync(HttpContext context) in C:\Users\fadyb\OneDrive\Desktop\projects\MCV\backend\McvBus.Api\Middleware\GlobalExceptionMiddleware.cs:line 27
+2026-08-12 09:29:14.094 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5297/api/v1/auth/refresh - application/json 107
+2026-08-12 09:29:14.096 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5297/api/v1/auth/refresh - application/json 107
+2026-08-12 09:29:14.102 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:14.110 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:14.112 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.AuthController.Refresh (McvBus.Api)'
+2026-08-12 09:29:14.118 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.AuthController.Refresh (McvBus.Api)'
+2026-08-12 09:29:14.118 +03:00 [INF] Route matched with {action = "Refresh", controller = "Auth"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] Refresh(McvBus.Application.DTOs.Auth.RefreshTokenRequest, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.AuthController (McvBus.Api).
+2026-08-12 09:29:14.122 +03:00 [INF] Route matched with {action = "Refresh", controller = "Auth"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] Refresh(McvBus.Application.DTOs.Auth.RefreshTokenRequest, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.AuthController (McvBus.Api).
+2026-08-12 09:29:14.176 +03:00 [INF] Executed DbCommand (38ms) [Parameters=[@__hash_0='?' (Size = 200)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[Id], [t].[CreatedAt], [t].[DeviceInfo], [t].[ExpiresAt], [t].[ReplacedByTokenId], [t].[RevokedAt], [t].[TokenHash], [t].[UserId], [t].[UserId0], [t].[CanSelectOwnRoute], [t].[CreatedAt0], [t].[DefaultStopId], [t].[DeletedAt], [t].[DeletedBy], [t].[EmployeeNumber], [t].[FcmToken], [t].[FullName], [t].[IsActive], [t].[LastLoginAt], [t].[PasswordHash], [t].[PhoneNumber], [t].[RoleId], [t].[RowVersion], [t].[UpdatedAt], [t].[RoleId0], [t].[RoleName], [t0].[UserId], [t0].[PermissionId], [t0].[GrantedAt], [t0].[GrantedBy], [t0].[PermissionId0], [t0].[Description], [t0].[PermissionKey]
+FROM (
+    SELECT TOP(1) [r].[Id], [r].[CreatedAt], [r].[DeviceInfo], [r].[ExpiresAt], [r].[ReplacedByTokenId], [r].[RevokedAt], [r].[TokenHash], [r].[UserId], [u].[UserId] AS [UserId0], [u].[CanSelectOwnRoute], [u].[CreatedAt] AS [CreatedAt0], [u].[DefaultStopId], [u].[DeletedAt], [u].[DeletedBy], [u].[EmployeeNumber], [u].[FcmToken], [u].[FullName], [u].[IsActive], [u].[LastLoginAt], [u].[PasswordHash], [u].[PhoneNumber], [u].[RoleId], [u].[RowVersion], [u].[UpdatedAt], [r0].[RoleId] AS [RoleId0], [r0].[RoleName]
+    FROM [RefreshTokens] AS [r]
+    INNER JOIN [Users] AS [u] ON [r].[UserId] = [u].[UserId]
+    INNER JOIN [Roles] AS [r0] ON [u].[RoleId] = [r0].[RoleId]
+    WHERE [r].[TokenHash] = @__hash_0
+) AS [t]
+LEFT JOIN (
+    SELECT [a].[UserId], [a].[PermissionId], [a].[GrantedAt], [a].[GrantedBy], [p].[PermissionId] AS [PermissionId0], [p].[Description], [p].[PermissionKey]
+    FROM [AdminPermissions] AS [a]
+    INNER JOIN [Permissions] AS [p] ON [a].[PermissionId] = [p].[PermissionId]
+) AS [t0] ON [t].[UserId0] = [t0].[UserId]
+ORDER BY [t].[Id], [t].[UserId0], [t].[RoleId0], [t0].[UserId], [t0].[PermissionId]
+2026-08-12 09:29:14.200 +03:00 [INF] Executed DbCommand (57ms) [Parameters=[@__hash_0='?' (Size = 200)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[Id], [t].[CreatedAt], [t].[DeviceInfo], [t].[ExpiresAt], [t].[ReplacedByTokenId], [t].[RevokedAt], [t].[TokenHash], [t].[UserId], [t].[UserId0], [t].[CanSelectOwnRoute], [t].[CreatedAt0], [t].[DefaultStopId], [t].[DeletedAt], [t].[DeletedBy], [t].[EmployeeNumber], [t].[FcmToken], [t].[FullName], [t].[IsActive], [t].[LastLoginAt], [t].[PasswordHash], [t].[PhoneNumber], [t].[RoleId], [t].[RowVersion], [t].[UpdatedAt], [t].[RoleId0], [t].[RoleName], [t0].[UserId], [t0].[PermissionId], [t0].[GrantedAt], [t0].[GrantedBy], [t0].[PermissionId0], [t0].[Description], [t0].[PermissionKey]
+FROM (
+    SELECT TOP(1) [r].[Id], [r].[CreatedAt], [r].[DeviceInfo], [r].[ExpiresAt], [r].[ReplacedByTokenId], [r].[RevokedAt], [r].[TokenHash], [r].[UserId], [u].[UserId] AS [UserId0], [u].[CanSelectOwnRoute], [u].[CreatedAt] AS [CreatedAt0], [u].[DefaultStopId], [u].[DeletedAt], [u].[DeletedBy], [u].[EmployeeNumber], [u].[FcmToken], [u].[FullName], [u].[IsActive], [u].[LastLoginAt], [u].[PasswordHash], [u].[PhoneNumber], [u].[RoleId], [u].[RowVersion], [u].[UpdatedAt], [r0].[RoleId] AS [RoleId0], [r0].[RoleName]
+    FROM [RefreshTokens] AS [r]
+    INNER JOIN [Users] AS [u] ON [r].[UserId] = [u].[UserId]
+    INNER JOIN [Roles] AS [r0] ON [u].[RoleId] = [r0].[RoleId]
+    WHERE [r].[TokenHash] = @__hash_0
+) AS [t]
+LEFT JOIN (
+    SELECT [a].[UserId], [a].[PermissionId], [a].[GrantedAt], [a].[GrantedBy], [p].[PermissionId] AS [PermissionId0], [p].[Description], [p].[PermissionKey]
+    FROM [AdminPermissions] AS [a]
+    INNER JOIN [Permissions] AS [p] ON [a].[PermissionId] = [p].[PermissionId]
+) AS [t0] ON [t].[UserId0] = [t0].[UserId]
+ORDER BY [t].[Id], [t].[UserId0], [t].[RoleId0], [t0].[UserId], [t0].[PermissionId]
+2026-08-12 09:29:14.217 +03:00 [ERR] HTTP GET /api/v1/requests responded 500 in 1113.7811 ms
+2026-08-12 09:29:14.226 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/requests?status=Pending&page=1&pageSize=20 - 500 null application/problem+json 1134.7161ms
+2026-08-12 09:29:14.234 +03:00 [INF] Executed DbCommand (37ms) [Parameters=[@p1='?' (DbType = Int64), @p0='?' (DbType = DateTime2), @p2='?' (Size = 200), @p3='?' (DbType = DateTime2), @p4='?' (DbType = Int64), @p5='?' (DbType = DateTime2), @p6='?' (Size = 200), @p7='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SET NOCOUNT ON;
+UPDATE [RefreshTokens] SET [RevokedAt] = @p0
+OUTPUT 1
+WHERE [Id] = @p1;
+INSERT INTO [RefreshTokens] ([DeviceInfo], [ExpiresAt], [ReplacedByTokenId], [RevokedAt], [TokenHash], [UserId])
+OUTPUT INSERTED.[Id], INSERTED.[CreatedAt]
+VALUES (@p2, @p3, @p4, @p5, @p6, @p7);
+2026-08-12 09:29:14.255 +03:00 [INF] Executed DbCommand (34ms) [Parameters=[@p1='?' (DbType = Int64), @p0='?' (DbType = DateTime2), @p2='?' (Size = 200), @p3='?' (DbType = DateTime2), @p4='?' (DbType = Int64), @p5='?' (DbType = DateTime2), @p6='?' (Size = 200), @p7='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SET NOCOUNT ON;
+UPDATE [RefreshTokens] SET [RevokedAt] = @p0
+OUTPUT 1
+WHERE [Id] = @p1;
+INSERT INTO [RefreshTokens] ([DeviceInfo], [ExpiresAt], [ReplacedByTokenId], [RevokedAt], [TokenHash], [UserId])
+OUTPUT INSERTED.[Id], INSERTED.[CreatedAt]
+VALUES (@p2, @p3, @p4, @p5, @p6, @p7);
+2026-08-12 09:29:14.289 +03:00 [INF] Executed DbCommand (41ms) [Parameters=[@p1='?' (DbType = Int64), @p0='?' (DbType = Int64)], CommandType='"Text"', CommandTimeout='30']
+SET IMPLICIT_TRANSACTIONS OFF;
+SET NOCOUNT ON;
+UPDATE [RefreshTokens] SET [ReplacedByTokenId] = @p0
+OUTPUT 1
+WHERE [Id] = @p1;
+2026-08-12 09:29:14.298 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.DTOs.Auth.LoginResponse'.
+2026-08-12 09:29:14.300 +03:00 [INF] Executed DbCommand (18ms) [Parameters=[@p1='?' (DbType = Int64), @p0='?' (DbType = Int64)], CommandType='"Text"', CommandTimeout='30']
+SET IMPLICIT_TRANSACTIONS OFF;
+SET NOCOUNT ON;
+UPDATE [RefreshTokens] SET [ReplacedByTokenId] = @p0
+OUTPUT 1
+WHERE [Id] = @p1;
+2026-08-12 09:29:14.304 +03:00 [INF] Executed action McvBus.Api.Controllers.AuthController.Refresh (McvBus.Api) in 175.9128ms
+2026-08-12 09:29:14.311 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.DTOs.Auth.LoginResponse'.
+2026-08-12 09:29:14.313 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.AuthController.Refresh (McvBus.Api)'
+2026-08-12 09:29:14.318 +03:00 [INF] Executed action McvBus.Api.Controllers.AuthController.Refresh (McvBus.Api) in 183.3028ms
+2026-08-12 09:29:14.321 +03:00 [INF] HTTP POST /api/v1/auth/refresh responded 200 in 219.1745 ms
+2026-08-12 09:29:14.326 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.AuthController.Refresh (McvBus.Api)'
+2026-08-12 09:29:14.331 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5297/api/v1/auth/refresh - 200 null application/json; charset=utf-8 237.0062ms
+2026-08-12 09:29:14.335 +03:00 [INF] HTTP POST /api/v1/auth/refresh responded 200 in 224.7357 ms
+2026-08-12 09:29:14.348 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5297/api/v1/auth/refresh - 200 null application/json; charset=utf-8 252.7542ms
+2026-08-12 09:29:15.396 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - null null
+2026-08-12 09:29:15.405 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:15.408 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.NotificationsController.GetNotifications (McvBus.Api)'
+2026-08-12 09:29:15.410 +03:00 [INF] Route matched with {action = "GetNotifications", controller = "Notifications"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetNotifications(McvBus.Application.DTOs.Notifications.NotificationListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.NotificationsController (McvBus.Api).
+2026-08-12 09:29:15.440 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/hubs/tracking?access_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4IiwianRpIjoiMWMwM2VmMWQtOGNmOC00Y2ZkLTgzZTQtZTY1NDk5NmE0OGI1Iiwicm9sZSI6IkFkbWluIiwicGVybSI6WyJNYW5hZ2VVc2VycyIsIk1hbmFnZUJ1c2VzIiwiTWFuYWdlUm91dGVzIiwiU2NoZWR1bGVUcmlwcyIsIkFwcHJvdmVSZXF1ZXN0cyIsIkhhbmRsZUluY2lkZW50cyIsIlZpZXdSZXBvcnRzIiwiVmlld0xpdmVNYXAiLCJCcm9hZGNhc3ROb3RpZnkiLCJNYW5hZ2VQZXJtaXNzaW9ucyIsIlZpZXdBdWRpdExvZ3MiXSwiZXhwIjoxNzg2NTE2NDU0LCJpc3MiOiJNY3ZCdXNBcGkiLCJhdWQiOiJNY3ZCdXNDbGllbnRzIn0.H4aGKLfzFfKEwuEg0OsaHV0J3VQ69zzCOytRYjWpsLk - null null
+2026-08-12 09:29:15.446 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:15.460 +03:00 [INF] Executing endpoint '/hubs/tracking'
+2026-08-12 09:29:15.470 +03:00 [INF] Executed DbCommand (35ms) [Parameters=[@__userId_0='?' (DbType = Int32), @__p_1='?' (DbType = Int32), @__p_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [n].[NotificationId], [n].[NotificationType], [n].[Title], [n].[Body], [n].[RelatedEntityType], [n].[RelatedEntityId], [n].[IsRead], [n].[CreatedAt]
+FROM [Notifications] AS [n]
+WHERE [n].[UserId] = @__userId_0
+ORDER BY [n].[CreatedAt] DESC
+OFFSET @__p_1 ROWS FETCH NEXT @__p_2 ROWS ONLY
+2026-08-12 09:29:15.477 +03:00 [INF] Executing OkObjectResult, writing value of type 'System.Collections.Generic.List`1[[McvBus.Application.DTOs.Notifications.NotificationDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:29:15.481 +03:00 [INF] Executed action McvBus.Api.Controllers.NotificationsController.GetNotifications (McvBus.Api) in 66.5018ms
+2026-08-12 09:29:15.485 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/hubs/tracking?access_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4IiwianRpIjoiMWMwM2VmMWQtOGNmOC00Y2ZkLTgzZTQtZTY1NDk5NmE0OGI1Iiwicm9sZSI6IkFkbWluIiwicGVybSI6WyJNYW5hZ2VVc2VycyIsIk1hbmFnZUJ1c2VzIiwiTWFuYWdlUm91dGVzIiwiU2NoZWR1bGVUcmlwcyIsIkFwcHJvdmVSZXF1ZXN0cyIsIkhhbmRsZUluY2lkZW50cyIsIlZpZXdSZXBvcnRzIiwiVmlld0xpdmVNYXAiLCJCcm9hZGNhc3ROb3RpZnkiLCJNYW5hZ2VQZXJtaXNzaW9ucyIsIlZpZXdBdWRpdExvZ3MiXSwiZXhwIjoxNzg2NTE2NDU0LCJpc3MiOiJNY3ZCdXNBcGkiLCJhdWQiOiJNY3ZCdXNDbGllbnRzIn0.H4aGKLfzFfKEwuEg0OsaHV0J3VQ69zzCOytRYjWpsLk - null null
+2026-08-12 09:29:15.485 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.NotificationsController.GetNotifications (McvBus.Api)'
+2026-08-12 09:29:15.491 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:15.494 +03:00 [INF] HTTP GET /api/v1/notifications responded 200 in 92.3936 ms
+2026-08-12 09:29:15.498 +03:00 [INF] Executing endpoint '/hubs/tracking'
+2026-08-12 09:29:15.499 +03:00 [INF] Executed endpoint '/hubs/tracking'
+2026-08-12 09:29:15.501 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - 200 null application/json; charset=utf-8 105.2344ms
+2026-08-12 09:29:15.506 +03:00 [INF] HTTP GET /hubs/tracking responded 101 in 60.1484 ms
+2026-08-12 09:29:15.515 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/hubs/tracking?access_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4IiwianRpIjoiMWMwM2VmMWQtOGNmOC00Y2ZkLTgzZTQtZTY1NDk5NmE0OGI1Iiwicm9sZSI6IkFkbWluIiwicGVybSI6WyJNYW5hZ2VVc2VycyIsIk1hbmFnZUJ1c2VzIiwiTWFuYWdlUm91dGVzIiwiU2NoZWR1bGVUcmlwcyIsIkFwcHJvdmVSZXF1ZXN0cyIsIkhhbmRsZUluY2lkZW50cyIsIlZpZXdSZXBvcnRzIiwiVmlld0xpdmVNYXAiLCJCcm9hZGNhc3ROb3RpZnkiLCJNYW5hZ2VQZXJtaXNzaW9ucyIsIlZpZXdBdWRpdExvZ3MiXSwiZXhwIjoxNzg2NTE2NDU0LCJpc3MiOiJNY3ZCdXNBcGkiLCJhdWQiOiJNY3ZCdXNDbGllbnRzIn0.H4aGKLfzFfKEwuEg0OsaHV0J3VQ69zzCOytRYjWpsLk - 101 null null 77.4444ms
+2026-08-12 09:29:15.618 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/requests?status=Pending&page=1&pageSize=20 - null null
+2026-08-12 09:29:15.618 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/requests/pending-count - null null
+2026-08-12 09:29:15.623 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:15.629 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:15.631 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.RequestsController.GetAdminQueue (McvBus.Api)'
+2026-08-12 09:29:15.634 +03:00 [INF] Route matched with {action = "GetAdminQueue", controller = "Requests"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetAdminQueue(McvBus.Application.DTOs.Requests.RequestListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.RequestsController (McvBus.Api).
+2026-08-12 09:29:15.634 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.RequestsController.GetPendingCount (McvBus.Api)'
+2026-08-12 09:29:15.639 +03:00 [INF] Route matched with {action = "GetPendingCount", controller = "Requests"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetPendingCount(System.Threading.CancellationToken) on controller McvBus.Api.Controllers.RequestsController (McvBus.Api).
+2026-08-12 09:29:15.652 +03:00 [INF] Executed DbCommand (11ms) [Parameters=[@__query_Status_Value_0='?' (Size = 1) (DbType = Byte)], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Requests] AS [r]
+WHERE [r].[Status] = @__query_Status_Value_0
+2026-08-12 09:29:15.655 +03:00 [INF] Executed DbCommand (8ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Requests] AS [r]
+WHERE [r].[Status] = CAST(0 AS tinyint)
+2026-08-12 09:29:15.665 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.DTOs.Requests.PendingCountDto'.
+2026-08-12 09:29:15.672 +03:00 [INF] Executed action McvBus.Api.Controllers.RequestsController.GetPendingCount (McvBus.Api) in 29.3927ms
+2026-08-12 09:29:15.677 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.RequestsController.GetPendingCount (McvBus.Api)'
+2026-08-12 09:29:15.679 +03:00 [INF] HTTP GET /api/v1/requests/pending-count responded 200 in 50.6561 ms
+2026-08-12 09:29:15.685 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/requests/pending-count - 200 null application/json; charset=utf-8 66.5504ms
+2026-08-12 09:29:15.726 +03:00 [INF] Executed DbCommand (61ms) [Parameters=[@__query_Status_Value_0='?' (Size = 1) (DbType = Byte), @__p_1='?' (DbType = Int32), @__p_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[RequestId], [t].[AdminNote], [t].[CreatedAt], [t].[Reason], [t].[RequestType], [t].[ReviewedAt], [t].[ReviewedBy], [t].[RowVersion], [t].[Status], [t].[TargetDate], [t].[UserId], [t0].[UserId], [t0].[CanSelectOwnRoute], [t0].[CreatedAt], [t0].[DefaultStopId], [t0].[DeletedAt], [t0].[DeletedBy], [t0].[EmployeeNumber], [t0].[FcmToken], [t0].[FullName], [t0].[IsActive], [t0].[LastLoginAt], [t0].[PasswordHash], [t0].[PhoneNumber], [t0].[RoleId], [t0].[RowVersion], [t0].[UpdatedAt], [t1].[UserId], [t1].[CanSelectOwnRoute], [t1].[CreatedAt], [t1].[DefaultStopId], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[EmployeeNumber], [t1].[FcmToken], [t1].[FullName], [t1].[IsActive], [t1].[LastLoginAt], [t1].[PasswordHash], [t1].[PhoneNumber], [t1].[RoleId], [t1].[RowVersion], [t1].[UpdatedAt], [r0].[RequestId], [r0].[RequestedRouteId], [r0].[RequestedStopId], [a].[RequestId], [a].[AbsenceReason], [a].[TripId], [l].[RequestId], [l].[ExpectedArrivalTime], [s].[RequestId], [s].[RequestedStopId]
+FROM (
+    SELECT [r].[RequestId], [r].[AdminNote], [r].[CreatedAt], [r].[Reason], [r].[RequestType], [r].[ReviewedAt], [r].[ReviewedBy], [r].[RowVersion], [r].[Status], [r].[TargetDate], [r].[UserId], CASE
+        WHEN [r].[Status] = CAST(0 AS tinyint) THEN 0
+        ELSE 1
+    END AS [c]
+    FROM [Requests] AS [r]
+    WHERE [r].[Status] = @__query_Status_Value_0
+    ORDER BY CASE
+        WHEN [r].[Status] = CAST(0 AS tinyint) THEN 0
+        ELSE 1
+    END, [r].[CreatedAt]
+    OFFSET @__p_1 ROWS FETCH NEXT @__p_2 ROWS ONLY
+) AS [t]
+INNER JOIN (
+    SELECT [u].[UserId], [u].[CanSelectOwnRoute], [u].[CreatedAt], [u].[DefaultStopId], [u].[DeletedAt], [u].[DeletedBy], [u].[EmployeeNumber], [u].[FcmToken], [u].[FullName], [u].[IsActive], [u].[LastLoginAt], [u].[PasswordHash], [u].[PhoneNumber], [u].[RoleId], [u].[RowVersion], [u].[UpdatedAt]
+    FROM [Users] AS [u]
+    WHERE [u].[DeletedAt] IS NULL
+) AS [t0] ON [t].[UserId] = [t0].[UserId]
+LEFT JOIN (
+    SELECT [u0].[UserId], [u0].[CanSelectOwnRoute], [u0].[CreatedAt], [u0].[DefaultStopId], [u0].[DeletedAt], [u0].[DeletedBy], [u0].[EmployeeNumber], [u0].[FcmToken], [u0].[FullName], [u0].[IsActive], [u0].[LastLoginAt], [u0].[PasswordHash], [u0].[PhoneNumber], [u0].[RoleId], [u0].[RowVersion], [u0].[UpdatedAt]
+    FROM [Users] AS [u0]
+    WHERE [u0].[DeletedAt] IS NULL
+) AS [t1] ON [t].[ReviewedBy] = [t1].[UserId]
+LEFT JOIN [RouteChangeRequests] AS [r0] ON [t].[RequestId] = [r0].[RequestId]
+LEFT JOIN [AbsenceRequests] AS [a] ON [t].[RequestId] = [a].[RequestId]
+LEFT JOIN [LateArrivalRequests] AS [l] ON [t].[RequestId] = [l].[RequestId]
+LEFT JOIN [StopChangeRequests] AS [s] ON [t].[RequestId] = [s].[RequestId]
+ORDER BY [t].[c], [t].[CreatedAt]
+2026-08-12 09:29:15.746 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.Common.PagedResult`1[[McvBus.Application.DTOs.Requests.RequestDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:29:15.758 +03:00 [INF] Executed action McvBus.Api.Controllers.RequestsController.GetAdminQueue (McvBus.Api) in 121.3395ms
+2026-08-12 09:29:15.761 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.RequestsController.GetAdminQueue (McvBus.Api)'
+2026-08-12 09:29:15.764 +03:00 [INF] HTTP GET /api/v1/requests responded 200 in 141.4846 ms
+2026-08-12 09:29:15.769 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/requests?status=Pending&page=1&pageSize=20 - 200 null application/json; charset=utf-8 151.0655ms
+2026-08-12 09:29:20.385 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - null null
+2026-08-12 09:29:20.390 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:20.391 +03:00 [INF] HTTP OPTIONS /api/v1/notifications responded 204 in 1.9957 ms
+2026-08-12 09:29:20.393 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/requests?status=Pending&page=1&pageSize=20 - null null
+2026-08-12 09:29:20.394 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - 204 null null 8.7697ms
+2026-08-12 09:29:20.398 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:20.403 +03:00 [INF] HTTP OPTIONS /api/v1/requests responded 204 in 5.9763 ms
+2026-08-12 09:29:20.406 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/requests/pending-count - null null
+2026-08-12 09:29:20.408 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - null null
+2026-08-12 09:29:20.410 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/requests?status=Pending&page=1&pageSize=20 - 204 null null 13.9426ms
+2026-08-12 09:29:20.410 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:20.414 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:20.419 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/requests?status=Pending&page=1&pageSize=20 - null null
+2026-08-12 09:29:20.420 +03:00 [INF] HTTP OPTIONS /api/v1/requests/pending-count responded 204 in 10.2460 ms
+2026-08-12 09:29:20.422 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.NotificationsController.GetNotifications (McvBus.Api)'
+2026-08-12 09:29:20.426 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:20.428 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/requests/pending-count - 204 null null 22.1073ms
+2026-08-12 09:29:20.430 +03:00 [INF] Route matched with {action = "GetNotifications", controller = "Notifications"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetNotifications(McvBus.Application.DTOs.Notifications.NotificationListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.NotificationsController (McvBus.Api).
+2026-08-12 09:29:20.432 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.RequestsController.GetAdminQueue (McvBus.Api)'
+2026-08-12 09:29:20.441 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/requests/pending-count - null null
+2026-08-12 09:29:20.446 +03:00 [INF] Route matched with {action = "GetAdminQueue", controller = "Requests"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetAdminQueue(McvBus.Application.DTOs.Requests.RequestListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.RequestsController (McvBus.Api).
+2026-08-12 09:29:20.450 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:20.455 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.RequestsController.GetPendingCount (McvBus.Api)'
+2026-08-12 09:29:20.457 +03:00 [INF] Route matched with {action = "GetPendingCount", controller = "Requests"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetPendingCount(System.Threading.CancellationToken) on controller McvBus.Api.Controllers.RequestsController (McvBus.Api).
+2026-08-12 09:29:20.458 +03:00 [INF] Executed DbCommand (12ms) [Parameters=[@__userId_0='?' (DbType = Int32), @__p_1='?' (DbType = Int32), @__p_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [n].[NotificationId], [n].[NotificationType], [n].[Title], [n].[Body], [n].[RelatedEntityType], [n].[RelatedEntityId], [n].[IsRead], [n].[CreatedAt]
+FROM [Notifications] AS [n]
+WHERE [n].[UserId] = @__userId_0
+ORDER BY [n].[CreatedAt] DESC
+OFFSET @__p_1 ROWS FETCH NEXT @__p_2 ROWS ONLY
+2026-08-12 09:29:20.459 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[@__query_Status_Value_0='?' (Size = 1) (DbType = Byte)], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Requests] AS [r]
+WHERE [r].[Status] = @__query_Status_Value_0
+2026-08-12 09:29:20.463 +03:00 [INF] Executing OkObjectResult, writing value of type 'System.Collections.Generic.List`1[[McvBus.Application.DTOs.Notifications.NotificationDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:29:20.467 +03:00 [INF] Executed DbCommand (6ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Requests] AS [r]
+WHERE [r].[Status] = CAST(0 AS tinyint)
+2026-08-12 09:29:20.468 +03:00 [INF] Executed action McvBus.Api.Controllers.NotificationsController.GetNotifications (McvBus.Api) in 25.053ms
+2026-08-12 09:29:20.472 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.DTOs.Requests.PendingCountDto'.
+2026-08-12 09:29:20.473 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.NotificationsController.GetNotifications (McvBus.Api)'
+2026-08-12 09:29:20.475 +03:00 [INF] Executed action McvBus.Api.Controllers.RequestsController.GetPendingCount (McvBus.Api) in 15.9436ms
+2026-08-12 09:29:20.477 +03:00 [INF] HTTP GET /api/v1/notifications responded 200 in 62.7618 ms
+2026-08-12 09:29:20.479 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.RequestsController.GetPendingCount (McvBus.Api)'
+2026-08-12 09:29:20.483 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - 200 null application/json; charset=utf-8 74.9388ms
+2026-08-12 09:29:20.484 +03:00 [INF] HTTP GET /api/v1/requests/pending-count responded 200 in 34.2489 ms
+2026-08-12 09:29:20.493 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/requests/pending-count - 200 null application/json; charset=utf-8 52.2661ms
+2026-08-12 09:29:20.518 +03:00 [INF] Executed DbCommand (50ms) [Parameters=[@__query_Status_Value_0='?' (Size = 1) (DbType = Byte), @__p_1='?' (DbType = Int32), @__p_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[RequestId], [t].[AdminNote], [t].[CreatedAt], [t].[Reason], [t].[RequestType], [t].[ReviewedAt], [t].[ReviewedBy], [t].[RowVersion], [t].[Status], [t].[TargetDate], [t].[UserId], [t0].[UserId], [t0].[CanSelectOwnRoute], [t0].[CreatedAt], [t0].[DefaultStopId], [t0].[DeletedAt], [t0].[DeletedBy], [t0].[EmployeeNumber], [t0].[FcmToken], [t0].[FullName], [t0].[IsActive], [t0].[LastLoginAt], [t0].[PasswordHash], [t0].[PhoneNumber], [t0].[RoleId], [t0].[RowVersion], [t0].[UpdatedAt], [t1].[UserId], [t1].[CanSelectOwnRoute], [t1].[CreatedAt], [t1].[DefaultStopId], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[EmployeeNumber], [t1].[FcmToken], [t1].[FullName], [t1].[IsActive], [t1].[LastLoginAt], [t1].[PasswordHash], [t1].[PhoneNumber], [t1].[RoleId], [t1].[RowVersion], [t1].[UpdatedAt], [r0].[RequestId], [r0].[RequestedRouteId], [r0].[RequestedStopId], [a].[RequestId], [a].[AbsenceReason], [a].[TripId], [l].[RequestId], [l].[ExpectedArrivalTime], [s].[RequestId], [s].[RequestedStopId]
+FROM (
+    SELECT [r].[RequestId], [r].[AdminNote], [r].[CreatedAt], [r].[Reason], [r].[RequestType], [r].[ReviewedAt], [r].[ReviewedBy], [r].[RowVersion], [r].[Status], [r].[TargetDate], [r].[UserId], CASE
+        WHEN [r].[Status] = CAST(0 AS tinyint) THEN 0
+        ELSE 1
+    END AS [c]
+    FROM [Requests] AS [r]
+    WHERE [r].[Status] = @__query_Status_Value_0
+    ORDER BY CASE
+        WHEN [r].[Status] = CAST(0 AS tinyint) THEN 0
+        ELSE 1
+    END, [r].[CreatedAt]
+    OFFSET @__p_1 ROWS FETCH NEXT @__p_2 ROWS ONLY
+) AS [t]
+INNER JOIN (
+    SELECT [u].[UserId], [u].[CanSelectOwnRoute], [u].[CreatedAt], [u].[DefaultStopId], [u].[DeletedAt], [u].[DeletedBy], [u].[EmployeeNumber], [u].[FcmToken], [u].[FullName], [u].[IsActive], [u].[LastLoginAt], [u].[PasswordHash], [u].[PhoneNumber], [u].[RoleId], [u].[RowVersion], [u].[UpdatedAt]
+    FROM [Users] AS [u]
+    WHERE [u].[DeletedAt] IS NULL
+) AS [t0] ON [t].[UserId] = [t0].[UserId]
+LEFT JOIN (
+    SELECT [u0].[UserId], [u0].[CanSelectOwnRoute], [u0].[CreatedAt], [u0].[DefaultStopId], [u0].[DeletedAt], [u0].[DeletedBy], [u0].[EmployeeNumber], [u0].[FcmToken], [u0].[FullName], [u0].[IsActive], [u0].[LastLoginAt], [u0].[PasswordHash], [u0].[PhoneNumber], [u0].[RoleId], [u0].[RowVersion], [u0].[UpdatedAt]
+    FROM [Users] AS [u0]
+    WHERE [u0].[DeletedAt] IS NULL
+) AS [t1] ON [t].[ReviewedBy] = [t1].[UserId]
+LEFT JOIN [RouteChangeRequests] AS [r0] ON [t].[RequestId] = [r0].[RequestId]
+LEFT JOIN [AbsenceRequests] AS [a] ON [t].[RequestId] = [a].[RequestId]
+LEFT JOIN [LateArrivalRequests] AS [l] ON [t].[RequestId] = [l].[RequestId]
+LEFT JOIN [StopChangeRequests] AS [s] ON [t].[RequestId] = [s].[RequestId]
+ORDER BY [t].[c], [t].[CreatedAt]
+2026-08-12 09:29:20.525 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.Common.PagedResult`1[[McvBus.Application.DTOs.Requests.RequestDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:29:20.528 +03:00 [INF] Executed action McvBus.Api.Controllers.RequestsController.GetAdminQueue (McvBus.Api) in 75.2697ms
+2026-08-12 09:29:20.531 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.RequestsController.GetAdminQueue (McvBus.Api)'
+2026-08-12 09:29:20.533 +03:00 [INF] HTTP GET /api/v1/requests responded 200 in 107.1380 ms
+2026-08-12 09:29:20.536 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/requests?status=Pending&page=1&pageSize=20 - 200 null application/json; charset=utf-8 117.4715ms
+2026-08-12 09:29:25.094 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/incidents?isResolved=false&page=1&pageSize=20 - null null
+2026-08-12 09:29:25.100 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:25.102 +03:00 [INF] HTTP OPTIONS /api/v1/incidents responded 204 in 1.8424 ms
+2026-08-12 09:29:25.107 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/incidents?isResolved=false&page=1&pageSize=20 - 204 null null 12.7809ms
+2026-08-12 09:29:25.118 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/incidents?isResolved=false&page=1&pageSize=20 - null null
+2026-08-12 09:29:25.125 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:25.128 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.IncidentsController.GetIncidents (McvBus.Api)'
+2026-08-12 09:29:25.134 +03:00 [INF] Route matched with {action = "GetIncidents", controller = "Incidents"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetIncidents(McvBus.Application.DTOs.Incidents.IncidentListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.IncidentsController (McvBus.Api).
+2026-08-12 09:29:25.192 +03:00 [INF] Executed DbCommand (11ms) [Parameters=[@__query_IsResolved_Value_0='?' (DbType = Boolean)], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Incidents] AS [i]
+WHERE [i].[IsResolved] = @__query_IsResolved_Value_0
+2026-08-12 09:29:25.260 +03:00 [INF] Executed DbCommand (59ms) [Parameters=[@__query_IsResolved_Value_0='?' (DbType = Boolean), @__p_1='?' (DbType = Int32), @__p_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[IncidentId], [t].[Description], [t].[DriverId], [t].[IncidentType], [t].[IsResolved], [t].[Latitude], [t].[Longitude], [t].[ReportedAt], [t].[ResolutionNotes], [t].[ResolvedAt], [t].[ResolvedBy], [t].[Severity], [t].[TripId], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion], [t2].[UserId], [t2].[CanSelectOwnRoute], [t2].[CreatedAt], [t2].[DefaultStopId], [t2].[DeletedAt], [t2].[DeletedBy], [t2].[EmployeeNumber], [t2].[FcmToken], [t2].[FullName], [t2].[IsActive], [t2].[LastLoginAt], [t2].[PasswordHash], [t2].[PhoneNumber], [t2].[RoleId], [t2].[RowVersion], [t2].[UpdatedAt], [t3].[UserId], [t3].[CanSelectOwnRoute], [t3].[CreatedAt], [t3].[DefaultStopId], [t3].[DeletedAt], [t3].[DeletedBy], [t3].[EmployeeNumber], [t3].[FcmToken], [t3].[FullName], [t3].[IsActive], [t3].[LastLoginAt], [t3].[PasswordHash], [t3].[PhoneNumber], [t3].[RoleId], [t3].[RowVersion], [t3].[UpdatedAt]
+FROM (
+    SELECT [i].[IncidentId], [i].[Description], [i].[DriverId], [i].[IncidentType], [i].[IsResolved], [i].[Latitude], [i].[Longitude], [i].[ReportedAt], [i].[ResolutionNotes], [i].[ResolvedAt], [i].[ResolvedBy], [i].[Severity], [i].[TripId]
+    FROM [Incidents] AS [i]
+    WHERE [i].[IsResolved] = @__query_IsResolved_Value_0
+    ORDER BY [i].[ReportedAt] DESC
+    OFFSET @__p_1 ROWS FETCH NEXT @__p_2 ROWS ONLY
+) AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+INNER JOIN (
+    SELECT [u].[UserId], [u].[CanSelectOwnRoute], [u].[CreatedAt], [u].[DefaultStopId], [u].[DeletedAt], [u].[DeletedBy], [u].[EmployeeNumber], [u].[FcmToken], [u].[FullName], [u].[IsActive], [u].[LastLoginAt], [u].[PasswordHash], [u].[PhoneNumber], [u].[RoleId], [u].[RowVersion], [u].[UpdatedAt]
+    FROM [Users] AS [u]
+    WHERE [u].[DeletedAt] IS NULL
+) AS [t2] ON [t].[DriverId] = [t2].[UserId]
+LEFT JOIN (
+    SELECT [u0].[UserId], [u0].[CanSelectOwnRoute], [u0].[CreatedAt], [u0].[DefaultStopId], [u0].[DeletedAt], [u0].[DeletedBy], [u0].[EmployeeNumber], [u0].[FcmToken], [u0].[FullName], [u0].[IsActive], [u0].[LastLoginAt], [u0].[PasswordHash], [u0].[PhoneNumber], [u0].[RoleId], [u0].[RowVersion], [u0].[UpdatedAt]
+    FROM [Users] AS [u0]
+    WHERE [u0].[DeletedAt] IS NULL
+) AS [t3] ON [t].[ResolvedBy] = [t3].[UserId]
+ORDER BY [t].[ReportedAt] DESC
+2026-08-12 09:29:25.269 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.Common.PagedResult`1[[McvBus.Application.DTOs.Incidents.IncidentSummaryDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:29:25.276 +03:00 [INF] Executed action McvBus.Api.Controllers.IncidentsController.GetIncidents (McvBus.Api) in 136.7542ms
+2026-08-12 09:29:25.279 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.IncidentsController.GetIncidents (McvBus.Api)'
+2026-08-12 09:29:25.282 +03:00 [INF] HTTP GET /api/v1/incidents responded 200 in 157.4666 ms
+2026-08-12 09:29:25.286 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/incidents?isResolved=false&page=1&pageSize=20 - 200 null application/json; charset=utf-8 168.6017ms
+2026-08-12 09:29:27.487 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/reports/punctuality - null null
+2026-08-12 09:29:27.492 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:27.494 +03:00 [INF] HTTP OPTIONS /api/v1/reports/punctuality responded 204 in 2.1819 ms
+2026-08-12 09:29:27.498 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/reports/punctuality - 204 null null 11.5236ms
+2026-08-12 09:29:27.504 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/reports/punctuality - null null
+2026-08-12 09:29:27.510 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:27.514 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.ReportsController.GetPunctuality (McvBus.Api)'
+2026-08-12 09:29:27.518 +03:00 [INF] Route matched with {action = "GetPunctuality", controller = "Reports"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetPunctuality(System.Nullable`1[System.DateOnly], System.Nullable`1[System.DateOnly], System.String, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.ReportsController (McvBus.Api).
+2026-08-12 09:29:27.557 +03:00 [INF] Executed DbCommand (20ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [v].[ActualStart], [v].[DriverId], [v].[DriverName], [v].[IsOnTime], [v].[RouteId], [v].[RouteName], [v].[ScheduledStart], [v].[StartDelayMinutes], [v].[Status], [v].[TripDate], [v].[TripId]
+FROM [vw_TripPunctuality] AS [v]
+2026-08-12 09:29:27.562 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.DTOs.Reports.PunctualityReportDto'.
+2026-08-12 09:29:27.575 +03:00 [INF] Executed action McvBus.Api.Controllers.ReportsController.GetPunctuality (McvBus.Api) in 52.0209ms
+2026-08-12 09:29:27.577 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.ReportsController.GetPunctuality (McvBus.Api)'
+2026-08-12 09:29:27.580 +03:00 [INF] HTTP GET /api/v1/reports/punctuality responded 200 in 70.4046 ms
+2026-08-12 09:29:27.584 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/reports/punctuality - 200 null application/json; charset=utf-8 79.0519ms
+2026-08-12 09:29:30.265 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/routes?pageSize=200 - null null
+2026-08-12 09:29:30.265 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/reports/attendance?groupBy=day - null null
+2026-08-12 09:29:30.270 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:30.273 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:30.275 +03:00 [INF] HTTP OPTIONS /api/v1/routes responded 204 in 5.0876 ms
+2026-08-12 09:29:30.276 +03:00 [INF] HTTP OPTIONS /api/v1/reports/attendance responded 204 in 2.5358 ms
+2026-08-12 09:29:30.279 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/routes?pageSize=200 - 204 null null 13.9035ms
+2026-08-12 09:29:30.281 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/reports/attendance?groupBy=day - 204 null null 16.0646ms
+2026-08-12 09:29:30.287 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/routes?pageSize=200 - null null
+2026-08-12 09:29:30.293 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/reports/attendance?groupBy=day - null null
+2026-08-12 09:29:30.299 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:30.303 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.RoutesController.GetRoutes (McvBus.Api)'
+2026-08-12 09:29:30.304 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:30.307 +03:00 [INF] Route matched with {action = "GetRoutes", controller = "Routes"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetRoutes(McvBus.Application.DTOs.Routes.RouteListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.RoutesController (McvBus.Api).
+2026-08-12 09:29:30.317 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.ReportsController.GetAttendance (McvBus.Api)'
+2026-08-12 09:29:30.413 +03:00 [INF] Executed DbCommand (7ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Routes] AS [r]
+WHERE [r].[DeletedAt] IS NULL
+2026-08-12 09:29:30.438 +03:00 [INF] Route matched with {action = "GetAttendance", controller = "Reports"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetAttendance(McvBus.Application.DTOs.Reports.AttendanceReportQuery, System.String, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.ReportsController (McvBus.Api).
+2026-08-12 09:29:30.449 +03:00 [INF] Executed DbCommand (9ms) [Parameters=[@__p_0='?' (DbType = Int32), @__p_1='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [r].[RouteId], [r].[RouteName], [r].[Direction], [r].[IsActive]
+FROM [Routes] AS [r]
+WHERE [r].[DeletedAt] IS NULL
+ORDER BY [r].[RouteName]
+OFFSET @__p_0 ROWS FETCH NEXT @__p_1 ROWS ONLY
+2026-08-12 09:29:30.454 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.Common.PagedResult`1[[McvBus.Application.DTOs.Routes.RouteSummaryDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:29:30.457 +03:00 [INF] Executed action McvBus.Api.Controllers.RoutesController.GetRoutes (McvBus.Api) in 146.8951ms
+2026-08-12 09:29:30.459 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.RoutesController.GetRoutes (McvBus.Api)'
+2026-08-12 09:29:30.462 +03:00 [INF] HTTP GET /api/v1/routes responded 200 in 162.5565 ms
+2026-08-12 09:29:30.465 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/routes?pageSize=200 - 200 null application/json; charset=utf-8 178.0726ms
+2026-08-12 09:29:30.657 +03:00 [INF] Executed DbCommand (11ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[Id], [t].[Status], [t].[TripId], [t].[UserId], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate]
+FROM [TripAttendance] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+2026-08-12 09:29:30.684 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.DTOs.Reports.AttendanceReportDto'.
+2026-08-12 09:29:30.713 +03:00 [INF] Executed action McvBus.Api.Controllers.ReportsController.GetAttendance (McvBus.Api) in 272.055ms
+2026-08-12 09:29:30.716 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.ReportsController.GetAttendance (McvBus.Api)'
+2026-08-12 09:29:30.718 +03:00 [INF] HTTP GET /api/v1/reports/attendance responded 200 in 413.9306 ms
+2026-08-12 09:29:30.721 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/reports/attendance?groupBy=day - 200 null application/json; charset=utf-8 427.775ms
+2026-08-12 09:29:31.340 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/reports/incidents - null null
+2026-08-12 09:29:31.344 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:31.345 +03:00 [INF] HTTP OPTIONS /api/v1/reports/incidents responded 204 in 1.2021 ms
+2026-08-12 09:29:31.347 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/reports/incidents - 204 null null 7.1224ms
+2026-08-12 09:29:31.351 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/reports/incidents - null null
+2026-08-12 09:29:31.354 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:29:31.356 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.ReportsController.GetIncidents (McvBus.Api)'
+2026-08-12 09:29:31.363 +03:00 [INF] Route matched with {action = "GetIncidents", controller = "Reports"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetIncidents(System.Nullable`1[System.DateOnly], System.Nullable`1[System.DateOnly], System.String, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.ReportsController (McvBus.Api).
+2026-08-12 09:29:31.398 +03:00 [INF] Executed DbCommand (6ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [i].[IncidentId], [i].[Description], [i].[DriverId], [i].[IncidentType], [i].[IsResolved], [i].[Latitude], [i].[Longitude], [i].[ReportedAt], [i].[ResolutionNotes], [i].[ResolvedAt], [i].[ResolvedBy], [i].[Severity], [i].[TripId]
+FROM [Incidents] AS [i]
+2026-08-12 09:29:31.472 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.DTOs.Reports.IncidentsReportDto'.
+2026-08-12 09:29:31.482 +03:00 [INF] Executed action McvBus.Api.Controllers.ReportsController.GetIncidents (McvBus.Api) in 114.9971ms
+2026-08-12 09:29:31.485 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.ReportsController.GetIncidents (McvBus.Api)'
+2026-08-12 09:29:31.487 +03:00 [INF] HTTP GET /api/v1/reports/incidents responded 200 in 132.9349 ms
+2026-08-12 09:29:31.491 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/reports/incidents - 200 null application/json; charset=utf-8 139.8432ms
+2026-08-12 09:30:08.466 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/stops?page=1&pageSize=20 - null null
+2026-08-12 09:30:08.471 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:30:08.473 +03:00 [INF] HTTP OPTIONS /api/v1/stops responded 204 in 1.8539 ms
+2026-08-12 09:30:08.478 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/stops?page=1&pageSize=20 - 204 null null 12.0206ms
+2026-08-12 09:30:08.485 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/stops?page=1&pageSize=20 - null null
+2026-08-12 09:30:08.494 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:30:08.497 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.StopsController.GetStops (McvBus.Api)'
+2026-08-12 09:30:08.503 +03:00 [INF] Route matched with {action = "GetStops", controller = "Stops"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetStops(McvBus.Application.DTOs.Stops.StopListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.StopsController (McvBus.Api).
+2026-08-12 09:30:08.540 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.Common.PagedResult`1[[McvBus.Application.DTOs.Stops.StopDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:30:08.548 +03:00 [INF] Executed action McvBus.Api.Controllers.StopsController.GetStops (McvBus.Api) in 41.3134ms
+2026-08-12 09:30:08.554 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.StopsController.GetStops (McvBus.Api)'
+2026-08-12 09:30:08.557 +03:00 [INF] HTTP GET /api/v1/stops responded 200 in 63.0408 ms
+2026-08-12 09:30:08.561 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/stops?page=1&pageSize=20 - 200 null application/json; charset=utf-8 76.1562ms
+2026-08-12 09:30:09.362 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/routes?page=1&pageSize=20 - null null
+2026-08-12 09:30:09.366 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:30:09.367 +03:00 [INF] HTTP OPTIONS /api/v1/routes responded 204 in 1.1562 ms
+2026-08-12 09:30:09.370 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/routes?page=1&pageSize=20 - 204 null null 8.0805ms
+2026-08-12 09:30:09.375 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/routes?page=1&pageSize=20 - null null
+2026-08-12 09:30:09.379 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:30:09.381 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.RoutesController.GetRoutes (McvBus.Api)'
+2026-08-12 09:30:09.383 +03:00 [INF] Route matched with {action = "GetRoutes", controller = "Routes"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetRoutes(McvBus.Application.DTOs.Routes.RouteListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.RoutesController (McvBus.Api).
+2026-08-12 09:30:09.390 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Routes] AS [r]
+WHERE [r].[DeletedAt] IS NULL
+2026-08-12 09:30:09.397 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[@__p_0='?' (DbType = Int32), @__p_1='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [r].[RouteId], [r].[RouteName], [r].[Direction], [r].[IsActive]
+FROM [Routes] AS [r]
+WHERE [r].[DeletedAt] IS NULL
+ORDER BY [r].[RouteName]
+OFFSET @__p_0 ROWS FETCH NEXT @__p_1 ROWS ONLY
+2026-08-12 09:30:09.401 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.Common.PagedResult`1[[McvBus.Application.DTOs.Routes.RouteSummaryDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:30:09.403 +03:00 [INF] Executed action McvBus.Api.Controllers.RoutesController.GetRoutes (McvBus.Api) in 17.7132ms
+2026-08-12 09:30:09.405 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.RoutesController.GetRoutes (McvBus.Api)'
+2026-08-12 09:30:09.406 +03:00 [INF] HTTP GET /api/v1/routes responded 200 in 27.1426 ms
+2026-08-12 09:30:09.409 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/routes?page=1&pageSize=20 - 200 null application/json; charset=utf-8 33.9037ms
+2026-08-12 09:30:10.695 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/buses?page=1&pageSize=20 - null null
+2026-08-12 09:30:10.702 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:30:10.704 +03:00 [INF] HTTP OPTIONS /api/v1/buses responded 204 in 2.8245 ms
+2026-08-12 09:30:10.709 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/buses?page=1&pageSize=20 - 204 null null 13.9686ms
+2026-08-12 09:30:10.719 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/buses?page=1&pageSize=20 - null null
+2026-08-12 09:30:10.725 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:30:10.727 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.BusesController.GetBuses (McvBus.Api)'
+2026-08-12 09:30:10.729 +03:00 [INF] Route matched with {action = "GetBuses", controller = "Buses"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetBuses(McvBus.Application.DTOs.Buses.BusListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.BusesController (McvBus.Api).
+2026-08-12 09:30:10.753 +03:00 [INF] Executed DbCommand (10ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Buses] AS [b]
+WHERE [b].[DeletedAt] IS NULL
+2026-08-12 09:30:10.773 +03:00 [INF] Executed DbCommand (10ms) [Parameters=[@__p_0='?' (DbType = Int32), @__p_1='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [b].[BusId], [b].[PlateNumber], [b].[Capacity], [b].[IsBackup], [b].[Status], [b].[CreatedAt]
+FROM [Buses] AS [b]
+WHERE [b].[DeletedAt] IS NULL
+ORDER BY [b].[PlateNumber]
+OFFSET @__p_0 ROWS FETCH NEXT @__p_1 ROWS ONLY
+2026-08-12 09:30:10.779 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.Common.PagedResult`1[[McvBus.Application.DTOs.Buses.BusDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:30:10.782 +03:00 [INF] Executed action McvBus.Api.Controllers.BusesController.GetBuses (McvBus.Api) in 49.0561ms
+2026-08-12 09:30:10.786 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.BusesController.GetBuses (McvBus.Api)'
+2026-08-12 09:30:10.788 +03:00 [INF] HTTP GET /api/v1/buses responded 200 in 63.4672 ms
+2026-08-12 09:30:10.792 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/buses?page=1&pageSize=20 - 200 null application/json; charset=utf-8 73.0968ms
+2026-08-12 09:30:11.267 +03:00 [INF] Executed DbCommand (4ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:30:11.285 +03:00 [INF] Executed DbCommand (14ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:30:11.293 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:30:11.305 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:30:11.383 +03:00 [INF] Executed DbCommand (6ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:30:11.391 +03:00 [INF] Executed DbCommand (4ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:30:12.087 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/users?page=1&pageSize=20 - null null
+2026-08-12 09:30:12.093 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:30:12.095 +03:00 [INF] HTTP OPTIONS /api/v1/users responded 204 in 1.9138 ms
+2026-08-12 09:30:12.099 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/users?page=1&pageSize=20 - 204 null null 11.7308ms
+2026-08-12 09:30:12.105 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/users?page=1&pageSize=20 - null null
+2026-08-12 09:30:12.114 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:30:12.118 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.UsersController.GetUsers (McvBus.Api)'
+2026-08-12 09:30:12.124 +03:00 [INF] Route matched with {action = "GetUsers", controller = "Users"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetUsers(McvBus.Application.DTOs.Users.UserListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.UsersController (McvBus.Api).
+2026-08-12 09:30:12.147 +03:00 [INF] Executed DbCommand (11ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Users] AS [u]
+WHERE [u].[DeletedAt] IS NULL
+2026-08-12 09:30:12.166 +03:00 [INF] Executed DbCommand (10ms) [Parameters=[@__p_0='?' (DbType = Int32), @__p_1='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[UserId], [t].[EmployeeNumber], [t].[FullName], [t].[PhoneNumber], [r].[RoleName], [t].[IsActive], [t].[LastLoginAt]
+FROM (
+    SELECT [u].[UserId], [u].[EmployeeNumber], [u].[FullName], [u].[IsActive], [u].[LastLoginAt], [u].[PhoneNumber], [u].[RoleId]
+    FROM [Users] AS [u]
+    WHERE [u].[DeletedAt] IS NULL
+    ORDER BY [u].[FullName]
+    OFFSET @__p_0 ROWS FETCH NEXT @__p_1 ROWS ONLY
+) AS [t]
+INNER JOIN [Roles] AS [r] ON [t].[RoleId] = [r].[RoleId]
+ORDER BY [t].[FullName]
+2026-08-12 09:30:12.171 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.Common.PagedResult`1[[McvBus.Application.DTOs.Users.UserSummaryDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:30:12.175 +03:00 [INF] Executed action McvBus.Api.Controllers.UsersController.GetUsers (McvBus.Api) in 47.6341ms
+2026-08-12 09:30:12.177 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.UsersController.GetUsers (McvBus.Api)'
+2026-08-12 09:30:12.179 +03:00 [INF] HTTP GET /api/v1/users responded 200 in 65.1346 ms
+2026-08-12 09:30:12.181 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/users?page=1&pageSize=20 - 200 null application/json; charset=utf-8 76.0592ms
+2026-08-12 09:30:42.429 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - null null
+2026-08-12 09:30:42.430 +03:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:5297/api/v1/users?page=1&pageSize=20 - null null
+2026-08-12 09:30:42.435 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:30:42.440 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:30:42.443 +03:00 [INF] HTTP OPTIONS /api/v1/notifications responded 204 in 7.5902 ms
+2026-08-12 09:30:42.444 +03:00 [INF] HTTP OPTIONS /api/v1/users responded 204 in 3.5006 ms
+2026-08-12 09:30:42.449 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - 204 null null 19.5986ms
+2026-08-12 09:30:42.454 +03:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:5297/api/v1/users?page=1&pageSize=20 - 204 null null 24.6391ms
+2026-08-12 09:30:42.462 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/users?page=1&pageSize=20 - null null
+2026-08-12 09:30:42.469 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - null null
+2026-08-12 09:30:42.475 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:30:42.480 +03:00 [INF] CORS policy execution successful.
+2026-08-12 09:30:42.482 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.UsersController.GetUsers (McvBus.Api)'
+2026-08-12 09:30:42.484 +03:00 [INF] Executing endpoint 'McvBus.Api.Controllers.NotificationsController.GetNotifications (McvBus.Api)'
+2026-08-12 09:30:42.486 +03:00 [INF] Route matched with {action = "GetUsers", controller = "Users"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetUsers(McvBus.Application.DTOs.Users.UserListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.UsersController (McvBus.Api).
+2026-08-12 09:30:42.488 +03:00 [INF] Route matched with {action = "GetNotifications", controller = "Notifications"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.IActionResult] GetNotifications(McvBus.Application.DTOs.Notifications.NotificationListQuery, System.Threading.CancellationToken) on controller McvBus.Api.Controllers.NotificationsController (McvBus.Api).
+2026-08-12 09:30:42.502 +03:00 [INF] Executed DbCommand (6ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Users] AS [u]
+WHERE [u].[DeletedAt] IS NULL
+2026-08-12 09:30:42.522 +03:00 [INF] Executed DbCommand (12ms) [Parameters=[@__p_0='?' (DbType = Int32), @__p_1='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[UserId], [t].[EmployeeNumber], [t].[FullName], [t].[PhoneNumber], [r].[RoleName], [t].[IsActive], [t].[LastLoginAt]
+FROM (
+    SELECT [u].[UserId], [u].[EmployeeNumber], [u].[FullName], [u].[IsActive], [u].[LastLoginAt], [u].[PhoneNumber], [u].[RoleId]
+    FROM [Users] AS [u]
+    WHERE [u].[DeletedAt] IS NULL
+    ORDER BY [u].[FullName]
+    OFFSET @__p_0 ROWS FETCH NEXT @__p_1 ROWS ONLY
+) AS [t]
+INNER JOIN [Roles] AS [r] ON [t].[RoleId] = [r].[RoleId]
+ORDER BY [t].[FullName]
+2026-08-12 09:30:42.527 +03:00 [INF] Executing OkObjectResult, writing value of type 'McvBus.Application.Common.PagedResult`1[[McvBus.Application.DTOs.Users.UserSummaryDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:30:42.530 +03:00 [INF] Executed DbCommand (27ms) [Parameters=[@__userId_0='?' (DbType = Int32), @__p_1='?' (DbType = Int32), @__p_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [n].[NotificationId], [n].[NotificationType], [n].[Title], [n].[Body], [n].[RelatedEntityType], [n].[RelatedEntityId], [n].[IsRead], [n].[CreatedAt]
+FROM [Notifications] AS [n]
+WHERE [n].[UserId] = @__userId_0
+ORDER BY [n].[CreatedAt] DESC
+OFFSET @__p_1 ROWS FETCH NEXT @__p_2 ROWS ONLY
+2026-08-12 09:30:42.531 +03:00 [INF] Executed action McvBus.Api.Controllers.UsersController.GetUsers (McvBus.Api) in 38.7401ms
+2026-08-12 09:30:42.537 +03:00 [INF] Executing OkObjectResult, writing value of type 'System.Collections.Generic.List`1[[McvBus.Application.DTOs.Notifications.NotificationDto, McvBus.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-08-12 09:30:42.539 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.UsersController.GetUsers (McvBus.Api)'
+2026-08-12 09:30:42.543 +03:00 [INF] Executed action McvBus.Api.Controllers.NotificationsController.GetNotifications (McvBus.Api) in 46.9264ms
+2026-08-12 09:30:42.545 +03:00 [INF] HTTP GET /api/v1/users responded 200 in 69.2038 ms
+2026-08-12 09:30:42.547 +03:00 [INF] Executed endpoint 'McvBus.Api.Controllers.NotificationsController.GetNotifications (McvBus.Api)'
+2026-08-12 09:30:42.551 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/users?page=1&pageSize=20 - 200 null application/json; charset=utf-8 89.2869ms
+2026-08-12 09:30:42.554 +03:00 [INF] HTTP GET /api/v1/notifications responded 200 in 73.3785 ms
+2026-08-12 09:30:42.564 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/api/v1/notifications?page=1&pageSize=10 - 200 null application/json; charset=utf-8 95.1171ms
+2026-08-12 09:31:11.382 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:31:11.382 +03:00 [INF] Executed DbCommand (2ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:31:11.400 +03:00 [INF] Executed DbCommand (15ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:31:11.445 +03:00 [INF] Executed DbCommand (41ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:31:11.455 +03:00 [INF] Executed DbCommand (8ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:31:11.466 +03:00 [INF] Executed DbCommand (7ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:32:11.489 +03:00 [INF] Executed DbCommand (5ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:32:11.494 +03:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:32:11.570 +03:00 [INF] Executed DbCommand (56ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:32:11.573 +03:00 [INF] Executed DbCommand (8ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:32:11.575 +03:00 [INF] Executed DbCommand (2ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:32:11.580 +03:00 [INF] Executed DbCommand (4ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:33:11.622 +03:00 [INF] Executed DbCommand (5ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:33:11.646 +03:00 [INF] Executed DbCommand (18ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:33:11.658 +03:00 [INF] Executed DbCommand (7ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:33:11.665 +03:00 [INF] Executed DbCommand (7ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:33:11.751 +03:00 [INF] Executed DbCommand (7ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:33:11.761 +03:00 [INF] Executed DbCommand (5ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:34:10.683 +03:00 [INF] Executed endpoint '/hubs/tracking'
+2026-08-12 09:34:10.691 +03:00 [INF] HTTP GET /hubs/tracking responded 101 in 295198.2694 ms
+2026-08-12 09:34:10.699 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5297/hubs/tracking?access_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4IiwianRpIjoiMWMwM2VmMWQtOGNmOC00Y2ZkLTgzZTQtZTY1NDk5NmE0OGI1Iiwicm9sZSI6IkFkbWluIiwicGVybSI6WyJNYW5hZ2VVc2VycyIsIk1hbmFnZUJ1c2VzIiwiTWFuYWdlUm91dGVzIiwiU2NoZWR1bGVUcmlwcyIsIkFwcHJvdmVSZXF1ZXN0cyIsIkhhbmRsZUluY2lkZW50cyIsIlZpZXdSZXBvcnRzIiwiVmlld0xpdmVNYXAiLCJCcm9hZGNhc3ROb3RpZnkiLCJNYW5hZ2VQZXJtaXNzaW9ucyIsIlZpZXdBdWRpdExvZ3MiXSwiZXhwIjoxNzg2NTE2NDU0LCJpc3MiOiJNY3ZCdXNBcGkiLCJhdWQiOiJNY3ZCdXNDbGllbnRzIn0.H4aGKLfzFfKEwuEg0OsaHV0J3VQ69zzCOytRYjWpsLk - 101 null null 295209.8902ms
+2026-08-12 09:34:11.753 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:34:11.777 +03:00 [INF] Executed DbCommand (19ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:34:11.783 +03:00 [INF] Executed DbCommand (2ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:34:11.786 +03:00 [INF] Executed DbCommand (5ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:34:11.869 +03:00 [INF] Executed DbCommand (8ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:34:11.879 +03:00 [INF] Executed DbCommand (6ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:35:12.059 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:35:12.099 +03:00 [INF] Executed DbCommand (33ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:35:12.099 +03:00 [INF] Executed DbCommand (21ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:35:12.122 +03:00 [INF] Executed DbCommand (14ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:35:12.280 +03:00 [INF] Executed DbCommand (17ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:35:12.302 +03:00 [INF] Executed DbCommand (15ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:36:12.271 +03:00 [INF] Executed DbCommand (6ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:36:12.314 +03:00 [INF] Executed DbCommand (31ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:36:12.337 +03:00 [INF] Executed DbCommand (10ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:36:12.342 +03:00 [INF] Executed DbCommand (15ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:36:12.427 +03:00 [INF] Executed DbCommand (11ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:36:12.455 +03:00 [INF] Executed DbCommand (13ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:37:12.608 +03:00 [INF] Executed DbCommand (8ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:37:12.620 +03:00 [INF] Executed DbCommand (14ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:37:12.655 +03:00 [INF] Executed DbCommand (33ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:37:12.677 +03:00 [INF] Executed DbCommand (13ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:37:12.793 +03:00 [INF] Executed DbCommand (15ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:37:12.820 +03:00 [INF] Executed DbCommand (17ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:38:17.065 +03:00 [INF] Executed DbCommand (12ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:38:17.122 +03:00 [INF] Executed DbCommand (44ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:38:17.145 +03:00 [INF] Executed DbCommand (12ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:38:17.156 +03:00 [INF] Executed DbCommand (16ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:38:17.351 +03:00 [INF] Executed DbCommand (18ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:38:17.380 +03:00 [INF] Executed DbCommand (19ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:39:02.259 +03:00 [INF] Executed DbCommand (10ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:39:02.275 +03:00 [INF] Executed DbCommand (8ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:39:02.399 +03:00 [INF] Executed DbCommand (125ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:39:02.416 +03:00 [INF] Executed DbCommand (10ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:39:02.420 +03:00 [INF] Executed DbCommand (20ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:39:02.439 +03:00 [INF] Executed DbCommand (9ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:40:02.407 +03:00 [INF] Executed DbCommand (17ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:40:02.409 +03:00 [INF] Executed DbCommand (18ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:40:02.518 +03:00 [INF] Executed DbCommand (106ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:40:02.541 +03:00 [INF] Executed DbCommand (20ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:40:02.545 +03:00 [INF] Executed DbCommand (23ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:40:02.571 +03:00 [INF] Executed DbCommand (19ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:41:02.555 +03:00 [INF] Executed DbCommand (6ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:41:02.569 +03:00 [INF] Executed DbCommand (6ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:41:02.588 +03:00 [INF] Executed DbCommand (26ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:41:02.672 +03:00 [INF] Executed DbCommand (77ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:41:02.695 +03:00 [INF] Executed DbCommand (20ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:41:02.722 +03:00 [INF] Executed DbCommand (17ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0
+2026-08-12 09:42:02.856 +03:00 [INF] Executed DbCommand (13ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[SettingKey], [s].[SettingValue], [s].[UpdatedAt], [s].[UpdatedBy]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] IN (N'StaleTripMinutes', N'AbandonTripMinutes')
+2026-08-12 09:42:02.856 +03:00 [INF] Executed DbCommand (19ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT TOP(1) [s].[SettingValue]
+FROM [SystemSettings] AS [s]
+WHERE [s].[SettingKey] = N'DelayAlertThresholdMinutes'
+2026-08-12 09:42:03.075 +03:00 [INF] Executed DbCommand (200ms) [Parameters=[@__now_1='?' (DbType = DateTime2), @__threshold_2='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[RouteId], [t0].[RouteName], DATEDIFF(minute, [t].[ScheduledStart], @__now_1) AS [DelayMinutes]
+FROM [Trips] AS [t]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[RouteName]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t0] ON [t].[RouteId] = [t0].[RouteId]
+WHERE [t].[Status] = CAST(1 AS tinyint) AND [t].[ActualStart] IS NOT NULL AND DATEDIFF(minute, [t].[ScheduledStart], @__now_1) >= @__threshold_2
+2026-08-12 09:42:03.103 +03:00 [INF] Executed DbCommand (27ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[AdminNotifiedAt], [t].[CheckCount], [t].[HeartbeatStatus], [t].[LastLocationAt], [t].[StaleSince], [t0].[TripId], [t0].[ActualEnd], [t0].[ActualStart], [t0].[BusId], [t0].[CreatedAt], [t0].[DriverId], [t0].[EndedBy], [t0].[ReplacedTripId], [t0].[RouteId], [t0].[RowVersion], [t0].[ScheduledStart], [t0].[StartedBy], [t0].[Status], [t0].[TripDate], [t1].[RouteId], [t1].[CreatedAt], [t1].[DeletedAt], [t1].[DeletedBy], [t1].[Direction], [t1].[IsActive], [t1].[RouteName], [t1].[RowVersion]
+FROM [TripMonitoring] AS [t]
+INNER JOIN [Trips] AS [t0] ON [t].[TripId] = [t0].[TripId]
+INNER JOIN (
+    SELECT [r].[RouteId], [r].[CreatedAt], [r].[DeletedAt], [r].[DeletedBy], [r].[Direction], [r].[IsActive], [r].[RouteName], [r].[RowVersion]
+    FROM [Routes] AS [r]
+    WHERE [r].[DeletedAt] IS NULL
+) AS [t1] ON [t0].[RouteId] = [t1].[RouteId]
+WHERE [t].[HeartbeatStatus] = CAST(1 AS tinyint) AND [t].[AdminNotifiedAt] IS NULL
+2026-08-12 09:42:03.109 +03:00 [INF] Executed DbCommand (26ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(1 AS tinyint)
+2026-08-12 09:42:03.136 +03:00 [INF] Executed DbCommand (23ms) [Parameters=[@__cutoff_0='?' (DbType = DateTime2)], CommandType='"Text"', CommandTimeout='30']
+SELECT [t].[TripId], [t].[ActualEnd], [t].[ActualStart], [t].[BusId], [t].[CreatedAt], [t].[DriverId], [t].[EndedBy], [t].[ReplacedTripId], [t].[RouteId], [t].[RowVersion], [t].[ScheduledStart], [t].[StartedBy], [t].[Status], [t].[TripDate]
+FROM [Trips] AS [t]
+WHERE [t].[Status] = CAST(2 AS tinyint) AND [t].[EndedBy] IS NULL AND [t].[ActualEnd] >= @__cutoff_0

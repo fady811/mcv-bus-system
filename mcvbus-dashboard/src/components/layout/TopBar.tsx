@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { LogOut, KeyRound, Wifi, WifiOff, Sun, Moon } from 'lucide-react'
+import { LogOut, KeyRound, Wifi, WifiOff, Sun, Moon, Clock } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -78,6 +78,44 @@ function ThemeToggle() {
 
 // ── TopBar ────────────────────────────────────────────────────────────────
 
+// ── Rate-limit countdown banner ───────────────────────────────────────────
+
+function RateLimitBanner() {
+  const { rateLimitedUntil, clearRateLimit } = useUiStore()
+  const [secondsLeft, setSecondsLeft] = useState(0)
+
+  useEffect(() => {
+    if (!rateLimitedUntil) return
+    const tick = () => {
+      const remaining = Math.ceil((rateLimitedUntil - Date.now()) / 1000)
+      if (remaining <= 0) {
+        clearRateLimit()
+        setSecondsLeft(0)
+      } else {
+        setSecondsLeft(remaining)
+      }
+    }
+    tick()
+    const id = setInterval(tick, 500)
+    return () => clearInterval(id)
+  }, [rateLimitedUntil, clearRateLimit])
+
+  if (!rateLimitedUntil || secondsLeft <= 0) return null
+
+  const m = Math.floor(secondsLeft / 60)
+  const s = String(secondsLeft % 60).padStart(2, '0')
+
+  return (
+    <div className="flex items-center gap-1.5 rounded-full bg-red-500/10 px-3 py-1 text-xs font-medium text-red-500">
+      <Clock className="h-3 w-3" />
+      Rate limited — retry in{' '}
+      <span className="font-mono">{m > 0 ? `${m}:${s}` : `${secondsLeft}s`}</span>
+    </div>
+  )
+}
+
+// ── TopBar ────────────────────────────────────────────────────────────────
+
 export function TopBar({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void }) {
   const { user, clearAuth } = useAuthStore()
   const signalROffline = useUiStore((s) => s.signalROffline)
@@ -116,6 +154,9 @@ export function TopBar({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
 
       {/* Page title */}
       <h1 className="flex-1 text-base font-semibold text-foreground">{pageTitle}</h1>
+
+      {/* Rate-limit banner */}
+      <RateLimitBanner />
 
       {/* SignalR offline indicator */}
       {signalROffline && (

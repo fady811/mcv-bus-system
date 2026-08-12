@@ -44,6 +44,14 @@ interface UiState {
   /** True when SignalR hub is disconnected */
   signalROffline: boolean
   setSignalROffline: (v: boolean) => void
+
+  /**
+   * Rate-limit banner — set by the Axios interceptor when a 429 arrives.
+   * `retryAfterSeconds` counts down to 0, then auto-clears.
+   */
+  rateLimitedUntil: number | null  // epoch ms when the ban expires
+  setRateLimit: (retryAfterSeconds: number) => void
+  clearRateLimit: () => void
 }
 
 let alertIdCounter = 0
@@ -92,5 +100,13 @@ export const useUiStore = create<UiState>((set) => ({
   signalROffline: false,
   setSignalROffline(v) {
     set({ signalROffline: v })
+  },
+
+  rateLimitedUntil: null,
+  setRateLimit(retryAfterSeconds) {
+    set({ rateLimitedUntil: Date.now() + retryAfterSeconds * 1000 })
+  },
+  clearRateLimit() {
+    set({ rateLimitedUntil: null })
   },
 }))
