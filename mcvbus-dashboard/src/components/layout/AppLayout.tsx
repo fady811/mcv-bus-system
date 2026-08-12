@@ -8,6 +8,7 @@ import { Outlet } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 import { SignalRProvider } from '@/components/shared/SignalRProvider'
+import { NavigationProgress } from '@/components/shared/NavigationProgress'
 import { cn } from '@/lib/utils'
 
 export default function AppLayout() {
@@ -15,6 +16,7 @@ export default function AppLayout() {
 
   return (
     <SignalRProvider>
+      <NavigationProgress />
       <div className="flex h-screen w-full overflow-hidden bg-background">
         {/* Desktop sidebar */}
         <div className="hidden md:flex md:shrink-0">
