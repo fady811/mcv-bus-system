@@ -453,7 +453,7 @@
 - [x] Each row: user name, three-state toggle → Present (green check) / Absent (red X) / Unknown (grey dash)
 - [x] Rows with `NotifiedAbsence` status: show "Notified absence" badge (blue), toggle disabled
 - [x] "Save" button at bottom → `PUT /trips/{id}/attendance` — disabled until something actually changed, sends only the diffed rows
-- [ ] Accessible from Active Trip screen via "Passengers" button
+- [x] Accessible from Active Trip screen via "Passengers" button
 
 ---
 
@@ -535,27 +535,28 @@
 
 ---
 
-## Phase 10 — Shared: Profile & Settings
+## Phase 10 — Shared: Profile & Settings ✅
 
 ### API Calls
 
-- [ ] `GET /auth/me` — profile info
+- [x] `GET /auth/me` — profile info
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Response 200:** `{ userId, fullName, employeeNumber, role, permissions[], defaultStopId, canSelectOwnRoute }`
   - **Use:** Display on Profile screen. Show role as a badge (Employee = blue, Driver = amber).
   - **Side effects:** None
+  - **Note:** `AuthApi.me()` already existed from Phase 1 (used for boot-time profile refresh); `ProfileService.refreshProfile()` reuses it and pushes the result back into `authProvider` so the Profile screen always shows the latest server state.
 
-- [ ] `POST /auth/change-password` — change password
+- [x] `POST /auth/change-password` — change password
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ currentPassword: string ✱, newPassword: string ✱ }`
   - **Response:** `204 No Content`
   - **Use:** Show success message. All other sessions are logged out (server revokes all other refresh tokens).
   - **Errors:**
     - `401 UNAUTHORIZED` → "Not authenticated" — token expired during the form fill
-    - `422 VALIDATION_ERROR` → "Current password is incorrect" or "New password must be at least 8 characters" (from `errors` object)
+    - `422 VALIDATION_ERROR` → "Current password is incorrect" or "New password must be at least 8 characters" (from `errors` object) — field-level messages are joined and shown inline below the form
   - **Side effects:** Toast "Password changed successfully" · Clear password fields
 
-- [ ] `PATCH /users/{id}/fcm-token` — update FCM token on token refresh
+- [x] `PATCH /users/{id}/fcm-token` — update FCM token on token refresh
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Path:** `id` = current user's `userId` from auth store
   - **Request:** `{ fcmToken: string ✱ }`
@@ -564,12 +565,14 @@
   - **Errors:**
     - `403 FORBIDDEN` → "Cannot update another user's token" (should never happen if `id` is correct)
   - **Side effects:** None visible to user
+  - **Note:** `NotificationService.listenForTokenRefresh()` / `.syncFcmToken()` already existed but were never called anywhere — dead code. Wired both into a shared `setupFcmForUser()` helper (`lib/utils/fcm_setup.dart`) called from both `LoginScreen` (fresh sign-in) and `SplashScreen` (restored session), so FCM push + token-refresh sync actually run now. Also wired `NotificationService.setupFcmListeners()`'s `onDeepLink` callback — previously built but never connected to the router — mapping `Trip`/`Request`/`Reminder`/`Incident` notification taps to the right tab/screen per the deep-link table in Phase 3.
 
 ### Screen: Profile
 
-- [ ] Name (`fullName`), employee number (`employeeNumber`), role badge (`role`)
-- [ ] Change password form (current password + new password fields)
-- [ ] Logout button → `POST /auth/logout` → clear storage → navigate to login
+- [x] Name (`fullName`), employee number (`employeeNumber`), role badge (`role`)
+- [x] Change password form (current password + new password fields, plus a confirm-new-password field for client-side match validation)
+- [x] Logout button → `POST /auth/logout` → clear storage → navigate to login (confirm dialog before logging out)
+- **Entry points:** Employee — "Profile & Settings" item in the existing person-icon popup menu (`/employee/profile`). Driver — the AppBar person icon on the Schedule screen, which previously had no `onPressed` handler at all (`/driver/profile`).
 
 ---
 

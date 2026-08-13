@@ -21,6 +21,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import '../../models/auth_response.dart';
 import '../../store/auth_provider.dart';
 import '../../utils/enums.dart';
+import '../../utils/fcm_setup.dart';
 import 'splash_screen.dart' show authServiceProvider;
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -119,10 +120,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     switch (result) {
       case Success():
-        final role = ref.read(authProvider).user?.role;
+        final user = ref.read(authProvider).user;
+        if (user != null) setupFcmForUser(ref, user);
         // Route to the correct home; GoRouter redirect will also enforce this.
-        // TODO(phase2): start SignalR subscription here for Employee role
-        context.go(role == UserRole.driver ? '/driver' : '/employee');
+        context.go(user?.role == UserRole.driver ? '/driver' : '/employee');
 
       case Failure(:final code, :final message, :final fieldErrors, :final retryAfterSeconds):
         setState(() {

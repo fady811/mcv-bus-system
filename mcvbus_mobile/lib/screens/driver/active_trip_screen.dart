@@ -12,6 +12,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
@@ -124,17 +125,31 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
             state:  state,
             onEnd:  _endTrip,
             canManagePassengers: canManagePassengers,
-            onPassengers: () => context.go('/driver/attendance', extra: widget.tripId),
+            onPassengers: () {
+              HapticFeedback.lightImpact();
+              context.go('/driver/attendance', extra: widget.tripId);
+            },
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag:   'reportIssueFab',
-        onPressed: () => context.go('/driver/incidents/new', extra: widget.tripId),
-        backgroundColor: Colors.red,
-        foregroundColor: Colors.white,
-        icon:  const Icon(Icons.warning_amber_rounded),
-        label: const Text('Report Issue'),
+      // Lifted well clear of the bottom glass panel — that panel isn't a
+      // Scaffold-managed bottomNavigationBar (it's a Positioned widget in
+      // the body Stack), so Scaffold has no way to know its height and
+      // would otherwise place the FAB right on top of the Passengers/End
+      // Trip buttons when the panel is at its tallest.
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 230),
+        child: FloatingActionButton.extended(
+          heroTag:   'reportIssueFab',
+          onPressed: () {
+            HapticFeedback.mediumImpact();
+            context.go('/driver/incidents/new', extra: widget.tripId);
+          },
+          backgroundColor: Colors.red,
+          foregroundColor: Colors.white,
+          icon:  const Icon(Icons.warning_amber_rounded),
+          label: const Text('Report Issue'),
+        ),
       ),
     );
   }

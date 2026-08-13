@@ -19,6 +19,7 @@ import '../../services/auth_service.dart';
 import '../../store/auth_provider.dart';
 import '../../utils/constants.dart';
 import '../../utils/enums.dart';
+import '../../utils/fcm_setup.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -67,8 +68,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     final sessionRestored = results[0] as bool;
     if (sessionRestored) {
-      final role = ref.read(authProvider).user?.role;
-      final home = role == UserRole.driver ? '/driver' : '/employee';
+      final user = ref.read(authProvider).user;
+      if (user != null) setupFcmForUser(ref, user);
+      final home = user?.role == UserRole.driver ? '/driver' : '/employee';
       context.go(home);
     } else {
       context.go('/login');

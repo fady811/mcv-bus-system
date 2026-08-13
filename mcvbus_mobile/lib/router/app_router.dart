@@ -4,14 +4,15 @@
 ///   /splash            → SplashScreen (boot guard)
 ///   /login             → LoginScreen
 ///   /employee          → EmployeeHomeScreen  (role guard: Employee)
-///   /employee/notifications → NotificationsScreen
-///   /employee/requests      → RequestsScreen
-///   /employee/history       → HistoryScreen
+///     tabs: Track / Notifications / Requests / History (rendered inline, not sub-routes)
+///   /employee/profile       → ProfileScreen (Phase 10)
 ///   /driver            → DriverHomeScreen    (role guard: Driver)
 ///   /driver/active-trip     → ActiveTripScreen
 ///   /driver/trip-start      → TripStartScreen
 ///   /driver/incidents/new   → ReportIncidentScreen (Phase 9)
 ///   /driver/attendance      → AttendanceScreen
+///   /driver/profile         → ProfileScreen (Phase 10)
+///   /driver/notifications   → DriverNotificationsScreen
 ///
 /// The splash screen handles the boot token-refresh check and then
 /// redirects to either /login (no session) or the appropriate home
@@ -29,7 +30,9 @@ import '../screens/driver/driver_home_screen.dart';
 import '../screens/driver/trip_start_screen.dart';
 import '../screens/driver/active_trip_screen.dart';
 import '../screens/driver/attendance_screen.dart';
+import '../screens/driver/driver_notifications_screen.dart';
 import '../screens/driver/report_incident_screen.dart';
+import '../screens/shared/profile_screen.dart';
 import '../utils/enums.dart';
 
 // ── Route names ───────────────────────────────────────────────────────────
@@ -40,13 +43,13 @@ class AppRoutes {
   static const splash               = '/splash';
   static const login                = '/login';
   static const employeeHome         = '/employee';
-  static const employeeNotifications = '/employee/notifications';
-  static const employeeRequests     = '/employee/requests';
-  static const employeeHistory      = '/employee/history';
+  static const employeeProfile      = '/employee/profile';
   static const driverHome           = '/driver';
   static const driverActiveTrip     = '/driver/active-trip';
   static const driverTripStart      = '/driver/trip-start';
   static const driverReportIncident = '/driver/incidents/new';
+  static const driverProfile        = '/driver/profile';
+  static const driverNotifications  = '/driver/notifications';
 }
 
 // ── Router refresh notifier ───────────────────────────────────────────────
@@ -110,16 +113,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, __) => const EmployeeHomeScreen(),
         routes: [
           GoRoute(
-            path:    'notifications',
-            builder: (_, __) => const _PlaceholderScreen('Notifications'),
-          ),
-          GoRoute(
-            path:    'requests',
-            builder: (_, __) => const _PlaceholderScreen('My Requests'),
-          ),
-          GoRoute(
-            path:    'history',
-            builder: (_, __) => const _PlaceholderScreen('Ride History'),
+            path:    'profile',
+            builder: (_, __) => const ProfileScreen(),
           ),
         ],
       ),
@@ -148,6 +143,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path:    'attendance',
             builder: (_, state) => AttendanceScreen(tripId: state.extra as int),
           ),
+          GoRoute(
+            path:    'profile',
+            builder: (_, __) => const ProfileScreen(),
+          ),
+          GoRoute(
+            path:    'notifications',
+            builder: (_, __) => const DriverNotificationsScreen(),
+          ),
         ],
       ),
     ],
@@ -165,26 +168,4 @@ String _homeForRole(UserRole? role) {
     UserRole.driver => AppRoutes.driverHome,
     _               => AppRoutes.employeeHome, // default for Employee, Admin, etc.
   };
-}
-
-// ── Placeholder — replaced screen by screen in later phases ──────────────
-
-class _PlaceholderScreen extends StatelessWidget {
-  final String title;
-  final int?   tripId;
-  const _PlaceholderScreen(this.title, {this.tripId});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Text(
-          tripId != null
-              ? '$title — coming in a later phase (trip #$tripId)'
-              : '$title — coming in a later phase',
-        ),
-      ),
-    );
-  }
 }
