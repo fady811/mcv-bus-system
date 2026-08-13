@@ -2,24 +2,30 @@
 /// Import from here — never hard-code values in other files.
 library;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
-
 class AppConstants {
   AppConstants._();
 
   // ── Server ──────────────────────────────────────────────────────────────
 
-  /// API base URL — switches automatically between platforms:
-  ///   Web / Windows desktop : localhost (direct connection to host)
-  ///   Android emulator      : 10.0.2.2 (loopback to host)
-  ///   Physical device       : change to your LAN IP (e.g. 192.168.1.x)
-  static String get baseUrl => kIsWeb
-      ? 'http://localhost:5297/api/v1'
-      : 'http://10.0.2.2:5297/api/v1';
+  /// Host used to reach the backend. Resolution order:
+  ///   1. `--dart-define=API_HOST=<ip>` — explicit override, e.g.
+  ///      `flutter run --dart-define=API_HOST=10.0.2.2` for the Android emulator.
+  ///   2. Web / Windows desktop      : localhost (direct connection to host)
+  ///   3. Physical Android device    : localhost, tunnelled to the host over
+  ///      USB via `adb reverse tcp:5297 tcp:5297` (must be re-run after every
+  ///      reconnect). Required because the office Wi-Fi isolates clients from
+  ///      each other, so a plain LAN IP (e.g. 192.168.1.x) is not reachable.
+  static const String _apiHost = String.fromEnvironment('API_HOST');
 
-  static String get hubUrl => kIsWeb
-      ? 'http://localhost:5297/hubs/tracking'
-      : 'http://10.0.2.2:5297/hubs/tracking';
+  static String get _host {
+    if (_apiHost.isNotEmpty) return _apiHost;
+    return 'localhost';
+  }
+
+  /// API base URL — see [_host] for how the target is resolved.
+  static String get baseUrl => 'http://$_host:5297/api/v1';
+
+  static String get hubUrl => 'http://$_host:5297/hubs/tracking';
 
   // ── Token storage keys ───────────────────────────────────────────────────
 

@@ -21,6 +21,10 @@ plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
     id("com.android.application") version "9.0.1" apply false
     id("org.jetbrains.kotlin.android") version "2.3.20" apply false
+    // Reads android/app/google-services.json and wires it into the native
+    // build; without this, Firebase.initializeApp() fails at runtime with
+    // "No Firebase App '[DEFAULT]' has been created".
+    id("com.google.gms.google-services") version "4.4.2" apply false
 }
 
 include(":app")

@@ -2,16 +2,24 @@ plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.google.gms.google-services")
 }
 
 android {
     namespace = "com.mcv.mcvbus_mobile"
-    compileSdk = flutter.compileSdkVersion
+    // Android SDK Platform 37 now ships as quarterly minor releases
+    // (37.0, 37.1, 37.2-beta…) instead of a single "android-37" package.
+    // compileSdk alone resolves to the non-existent bare "android-37" hash —
+    // compileSdkMinor must be set to pin an actual installed platform (37.1 stable).
+    compileSdk = 37
+    compileSdkMinor = 1
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Required by flutter_local_notifications.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -42,4 +50,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Required by flutter_local_notifications (core library desugaring).
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
