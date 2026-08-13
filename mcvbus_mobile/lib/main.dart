@@ -27,9 +27,13 @@ import 'api/requests_api.dart';
 import 'services/auth_service.dart';
 import 'services/signalr_service.dart';
 import 'services/trip_service.dart';
+import 'services/driver_trip_service.dart';
 import 'services/notification_service.dart';
 import 'store/auth_provider.dart';
 import 'store/trip_provider.dart' show TripNotifier, tripsApiProvider, signalRServiceProvider, tripServiceProvider, tripProvider;
+import 'store/trip_history_provider.dart' show TripHistoryNotifier, tripHistoryProvider;
+import 'store/driver_schedule_provider.dart' show DriverScheduleNotifier, driverScheduleProvider;
+import 'store/driver_active_trip_provider.dart' show DriverActiveTripNotifier, driverTripServiceProvider, driverActiveTripProvider;
 import 'store/notification_provider.dart' show NotificationNotifier, notificationsApiProvider, notificationServiceProvider, notificationProvider;
 import 'store/request_provider.dart' show RequestNotifier, requestsApiProvider, requestProvider;
 import 'router/app_router.dart';
@@ -75,6 +79,7 @@ class _McvBusAppState extends ConsumerState<McvBusApp> {
   late final TripsApi            _tripsApi;
   late final SignalRService      _signalR;
   late final TripService         _tripService;
+  late final DriverTripService   _driverTripService;
   late final NotificationsApi    _notificationsApi;
   late final NotificationService _notificationService;
   late final RequestsApi         _requestsApi;
@@ -120,6 +125,10 @@ class _McvBusAppState extends ConsumerState<McvBusApp> {
     );
 
     _tripService         = TripService(_tripsApi, _signalR);
+    // Reuses the same SignalRService instance as the employee TripService —
+    // one user is only ever Employee or Driver at a time, so one hub
+    // connection per app session is correct.
+    _driverTripService   = DriverTripService(_tripsApi, _signalR);
     _notificationsApi    = NotificationsApi(_dio);
     _notificationService = NotificationService(_notificationsApi);
     _requestsApi         = RequestsApi(_dio);
@@ -137,6 +146,10 @@ class _McvBusAppState extends ConsumerState<McvBusApp> {
         // Override the NotifierProviders so their .build() runs in this scope
         // where the service providers are properly wired.
         tripProvider.overrideWith(TripNotifier.new),
+        tripHistoryProvider.overrideWith(TripHistoryNotifier.new),
+        driverScheduleProvider.overrideWith(DriverScheduleNotifier.new),
+        driverTripServiceProvider.overrideWithValue(_driverTripService),
+        driverActiveTripProvider.overrideWith(DriverActiveTripNotifier.new),
         notificationsApiProvider.overrideWithValue(_notificationsApi),
         notificationServiceProvider.overrideWithValue(_notificationService),
         notificationProvider.overrideWith(NotificationNotifier.new),

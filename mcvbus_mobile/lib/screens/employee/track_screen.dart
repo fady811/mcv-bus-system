@@ -44,9 +44,15 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
   /// Polling fallback timer — fires every 30 s when SignalR is offline
   Timer? _pollTimer;
 
+  /// Captured in initState — `ref` is unsafe to read inside dispose() once
+  /// the widget tree is being torn down (StateError: "Using ref when a
+  /// widget is about to or has been unmounted is unsafe").
+  late final TripNotifier _tripNotifier;
+
   @override
   void initState() {
     super.initState();
+    _tripNotifier = ref.read(tripProvider.notifier);
     // Load after first frame so providers are fully set up
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
@@ -54,7 +60,7 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
   @override
   void dispose() {
     _pollTimer?.cancel();
-    ref.read(tripProvider.notifier).unsubscribe();
+    _tripNotifier.unsubscribe();
     super.dispose();
   }
 
@@ -131,7 +137,10 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
       ),
 
       // Refresh FAB
+      // heroTag must be unique across tabs — EmployeeHomeScreen's IndexedStack
+      // keeps every tab (including RequestsScreen's FAB) mounted at once.
       floatingActionButton: FloatingActionButton(
+        heroTag:   'trackRefreshFab',
         onPressed: _load,
         backgroundColor: const Color(0xFFF59E0B),
         foregroundColor: Colors.black,

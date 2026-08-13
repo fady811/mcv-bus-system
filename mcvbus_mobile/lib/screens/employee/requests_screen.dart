@@ -148,6 +148,11 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen>
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        // EmployeeHomeScreen keeps every tab alive via IndexedStack, so this
+        // FAB and TrackScreen's refresh FAB are mounted at the same time —
+        // without a unique tag both fall back to Flutter's shared default
+        // hero tag and collide ("multiple heroes share the same tag").
+        heroTag:       'requestsFab',
         onPressed:     _openNewRequest,
         backgroundColor: _amber,
         foregroundColor: Colors.black,

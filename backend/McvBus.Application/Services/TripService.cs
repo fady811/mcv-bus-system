@@ -86,6 +86,28 @@ public class TripService : ITripService
             .Select(t => MapSummary(t))
             .ToListAsync(ct);
 
+    /// Employee trip history — trips on any route the employee is assigned to,
+    /// not trips they personally own (employees don't drive). Newest first,
+    /// matching the "history" framing of Mobile app Phase 5.
+    public async Task<IReadOnlyList<TripSummaryDto>> GetMyTripsForEmployeeAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var user = await _db.Users
+            .Include(u => u.EmployeeRoutes)
+            .FirstOrDefaultAsync(u => u.UserId == userId, ct);
+
+        var routeIds = user?.EmployeeRoutes.Select(er => er.RouteId).ToList() ?? [];
+        if (routeIds.Count == 0) return [];
+
+        return await _db.Trips
+            .Include(t => t.Route)
+            .Include(t => t.Bus)
+            .Include(t => t.Driver)
+            .Where(t => routeIds.Contains(t.RouteId) && t.TripDate >= from && t.TripDate <= to)
+            .OrderByDescending(t => t.TripDate).ThenByDescending(t => t.ScheduledStart)
+            .Select(t => MapSummary(t))
+            .ToListAsync(ct);
+    }
+
     public async Task<TripActiveDto?> GetActiveTripForEmployeeAsync(int userId, CancellationToken ct)
     {
         var user = await _db.Users
