@@ -457,11 +457,11 @@
 
 ---
 
-## Phase 8 — Driver: GPS Upload
+## Phase 8 — Driver: GPS Upload ✅
 
 ### API Calls
 
-- [ ] `POST /trips/{id}/locations` — batch upload GPS points
+- [x] `POST /trips/{id}/locations` — batch upload GPS points
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ points: [{ clientPointId: string ✱, latitude: decimal ✱, longitude: decimal ✱, speed?: decimal, heading?: decimal, accuracyMeters?: decimal, batteryLevel?: byte, recordedAt: DateTimeOffset ✱ }] }`
   - **Field details:**
@@ -469,7 +469,7 @@
     - `speed` — km/h from device GPS
     - `heading` — degrees 0–360 from device GPS
     - `accuracyMeters` — GPS accuracy. Points > 100 m are stored but excluded from geofence/ETA evaluation.
-    - `batteryLevel` — 0–100 from device battery API
+    - `batteryLevel` — 0–100 from device battery API *(batteryLevel omitted — battery_plus not in pubspec; API field is optional)*
     - `recordedAt` — device timestamp when the GPS point was captured
   - **Max batch size:** 500 points per request
   - **Response 202:** `{ accepted: int, duplicates: int, rejected: int, geofenceEvents: [{ stopId, event, at }] }`
@@ -482,20 +482,20 @@
 
 ### Location Service
 
-- [ ] Start foreground location service when trip starts
-- [ ] Collect GPS point every 12 seconds (configurable via system settings)
-- [ ] Include: `latitude`, `longitude`, `speed`, `heading`, `accuracyMeters`, `batteryLevel`, `recordedAt`, `clientPointId` (UUID v4)
-- [ ] Buffer points in SQLite when offline (`IsSynced = false`)
-- [ ] Upload in batches (max 500 points) when online
-- [ ] On upload success → mark points as synced in SQLite
-- [ ] Retry failed uploads with exponential backoff (1 s, 2 s, 4 s, 8 s, max 60 s)
-- [ ] Stop location service when trip ends
+- [x] Start foreground location service when trip starts
+- [x] Collect GPS point every 12 seconds (configurable via system settings)
+- [x] Include: `latitude`, `longitude`, `speed`, `heading`, `accuracyMeters`, `recordedAt`, `clientPointId` (UUID v4)
+- [x] Buffer points in SQLite when offline (`IsSynced = false`)
+- [x] Upload in batches (max 500 points) when online
+- [x] On upload success → mark points as synced in SQLite
+- [x] Retry failed uploads with exponential backoff (1 s, 2 s, 4 s, 8 s, max 60 s)
+- [x] Stop location service when trip ends
 
 ### Offline Handling
 
-- [ ] Create `trip_locations` SQLite table: `clientPointId TEXT PK`, `tripId INT`, `lat REAL`, `lng REAL`, `speed REAL`, `heading REAL`, `accuracy REAL`, `battery INT`, `recordedAt TEXT`, `isSynced INT DEFAULT 0`
-- [ ] Connectivity listener → trigger batch sync on reconnect
-- [ ] Show "Offline — buffering GPS" indicator in Active Trip screen (amber banner)
+- [x] Create `trip_locations` SQLite table: `clientPointId TEXT PK`, `tripId INT`, `lat REAL`, `lng REAL`, `speed REAL`, `heading REAL`, `accuracy REAL`, `battery INT`, `recordedAt TEXT`, `isSynced INT DEFAULT 0`
+- [x] Connectivity listener → trigger batch sync on reconnect (detected via upload failure/success cycle)
+- [x] Show "Offline — buffering GPS" indicator in Active Trip screen (amber banner)
 
 ---
 

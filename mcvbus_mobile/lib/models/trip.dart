@@ -459,6 +459,57 @@ class UpdateAttendanceBody {
       };
 }
 
+// ── GPS batch upload (Phase 8) ───────────────────────────────────────────
+
+/// Response from POST /trips/{id}/locations.
+/// [geofenceEvents] fire when the bus enters a stop's geofence boundary.
+class BatchUploadResult {
+  final int                 accepted;
+  final int                 duplicates;
+  final int                 rejected;
+  final List<GeofenceEvent> geofenceEvents;
+
+  const BatchUploadResult({
+    required this.accepted,
+    required this.duplicates,
+    required this.rejected,
+    required this.geofenceEvents,
+  });
+
+  factory BatchUploadResult.fromJson(Map<String, dynamic> json) {
+    return BatchUploadResult(
+      accepted:       json['accepted']   as int,
+      duplicates:     json['duplicates'] as int,
+      rejected:       json['rejected']   as int,
+      geofenceEvents: (json['geofenceEvents'] as List<dynamic>? ?? [])
+          .map((e) => GeofenceEvent.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+/// A geofence crossing returned inside [BatchUploadResult].
+/// [event] is either "Enter" or "Exit".
+class GeofenceEvent {
+  final int      stopId;
+  final String   event; // "Enter" | "Exit"
+  final DateTime at;
+
+  const GeofenceEvent({
+    required this.stopId,
+    required this.event,
+    required this.at,
+  });
+
+  factory GeofenceEvent.fromJson(Map<String, dynamic> json) {
+    return GeofenceEvent(
+      stopId: json['stopId'] as int,
+      event:  json['event']  as String,
+      at:     DateTime.parse(json['at'] as String),
+    );
+  }
+}
+
 // ── Stop arrived event ────────────────────────────────────────────────────
 
 /// Payload of the SignalR StopArrived event.

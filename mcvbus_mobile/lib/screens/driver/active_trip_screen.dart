@@ -19,6 +19,7 @@ import 'package:latlong2/latlong.dart';
 import '../../models/trip.dart';
 import '../../store/auth_provider.dart';
 import '../../store/driver_active_trip_provider.dart';
+import '../../store/location_upload_provider.dart';
 import '../../utils/result.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/hold_to_confirm_button.dart';
@@ -63,7 +64,8 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(driverActiveTripProvider);
+    final state        = ref.watch(driverActiveTripProvider);
+    final uploadState  = ref.watch(locationUploadProvider);
 
     // "Active trip" = the backend hasn't told us it's over yet.
     // "Assigned driver" = reaching this screen already requires being the
@@ -92,12 +94,30 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
         children: [
           _MapLayer(mapController: _mapController, state: state),
 
-          if (state.isTripStale)
+          // Offline GPS buffering banner (Phase 8) — shown above stale banner
+          if (!uploadState.isOnline)
             Positioned(
               top:   MediaQuery.of(context).padding.top + 8,
               left:  16,
               right: 16,
-              child: _Banner(message: state.bannerMessage ?? 'Signal lost', color: Colors.orange),
+              child: _Banner(
+                message: 'Offline — buffering GPS'
+                    '${uploadState.pendingCount > 0 ? ' (${uploadState.pendingCount} pts)' : ''}',
+                color: const Color(0xFFF59E0B), // amber
+                icon:  Icons.cloud_off_rounded,
+              ),
+            ),
+
+          if (state.isTripStale)
+            Positioned(
+              top:   MediaQuery.of(context).padding.top + (uploadState.isOnline ? 8 : 56),
+              left:  16,
+              right: 16,
+              child: _Banner(
+                message: state.bannerMessage ?? 'Signal lost',
+                color:   Colors.orange,
+                icon:    Icons.signal_wifi_off,
+              ),
             ),
 
           _BottomPanel(
@@ -226,9 +246,15 @@ class _MapLayer extends StatelessWidget {
 // ── Banner ────────────────────────────────────────────────────────────────
 
 class _Banner extends StatelessWidget {
-  final String message;
-  final Color  color;
-  const _Banner({required this.message, required this.color});
+  final String  message;
+  final Color   color;
+  final IconData icon;
+
+  const _Banner({
+    required this.message,
+    required this.color,
+    this.icon = Icons.signal_wifi_off,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -241,7 +267,7 @@ class _Banner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.signal_wifi_off, color: color, size: 16),
+          Icon(icon, color: color, size: 16),
           const SizedBox(width: 8),
           Expanded(child: Text(message, style: TextStyle(color: color, fontSize: 12))),
         ],

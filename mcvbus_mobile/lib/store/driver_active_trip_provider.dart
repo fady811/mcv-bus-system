@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:uuid/uuid.dart';
 import '../models/trip.dart';
 import '../services/driver_trip_service.dart';
+import '../store/location_upload_provider.dart';
 import '../utils/result.dart';
 
 const _heartbeatInterval = Duration(seconds: 60);
@@ -112,6 +113,16 @@ class DriverActiveTripNotifier extends Notifier<DriverActiveTripState> {
     return const DriverActiveTripState();
   }
 
+  // ── Location service delegation ──────────────────────────────────────────
+
+  Future<void> _startLocationService(int tripId) async {
+    await ref.read(locationUploadProvider.notifier).startForTrip(tripId);
+  }
+
+  Future<void> _stopLocationService() async {
+    await ref.read(locationUploadProvider.notifier).stopAndFlush();
+  }
+
   // ── Start ────────────────────────────────────────────────────────────────
 
   /// Idempotency key is generated once and cached per trip attempt — a retry
@@ -139,6 +150,7 @@ class DriverActiveTripNotifier extends Notifier<DriverActiveTripState> {
   Future<void> _afterStarted(int tripId) async {
     _startHeartbeat(tripId);
     _startPositionStream();
+    await _startLocationService(tripId); // Phase 8 — GPS buffer + upload
     await _service.subscribeToTrip(tripId, notifier: this);
     _subscribedTripId = tripId;
   }
@@ -261,6 +273,8 @@ class DriverActiveTripNotifier extends Notifier<DriverActiveTripState> {
     }
     _startIdempotencyKey = null;
     _endIdempotencyKey   = null;
+    // Phase 8 — flush remaining GPS points before stopping
+    _stopLocationService();
   }
 }
 

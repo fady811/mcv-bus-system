@@ -2,6 +2,7 @@
 library;
 
 import 'package:dio/dio.dart';
+import '../db/location_db.dart';
 import '../models/trip.dart';
 
 class TripsApi {
@@ -149,6 +150,30 @@ class TripsApi {
   /// admin) — the caller stops the heartbeat timer and navigates away.
   Future<void> sendHeartbeat(int tripId) async {
     await _dio.post<void>('/trips/$tripId/heartbeat');
+  }
+
+  /// POST /trips/{id}/locations — batch upload GPS points (Phase 8).
+  ///
+  /// [points] are read from the SQLite offline buffer. Each point already has
+  /// a [clientPointId] (UUID v4) that the server uses for deduplication —
+  /// retrying the same batch is always safe.
+  ///
+  /// Max 500 points per call ([AppConstants.maxBatchSize]).
+  /// Returns 202 on success. Throws [DioException] on failure:
+  ///   403 → driver is not assigned to this trip (stop the service)
+  ///   409 → trip is no longer in progress (stop the service)
+  ///   429 → rate-limited; caller applies exponential backoff
+  Future<BatchUploadResult> uploadLocations(
+    int tripId,
+    List<LocationPoint> points,
+  ) async {
+    final response = await _dio.post<dynamic>(
+      '/trips/$tripId/locations',
+      data: {
+        'points': points.map((p) => p.toApiJson()).toList(),
+      },
+    );
+    return BatchUploadResult.fromJson(response.data as Map<String, dynamic>);
   }
 
   /// GET /trips/{id}/attendance
