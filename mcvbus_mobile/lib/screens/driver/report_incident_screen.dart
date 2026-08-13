@@ -14,6 +14,7 @@ library;
 
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:geolocator/geolocator.dart';
@@ -86,6 +87,7 @@ class _ReportIncidentScreenState extends ConsumerState<ReportIncidentScreen> {
 
     switch (result) {
       case Success():
+        HapticFeedback.mediumImpact();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Incident reported — admin notified'),
@@ -96,6 +98,7 @@ class _ReportIncidentScreenState extends ConsumerState<ReportIncidentScreen> {
         context.go('/driver/active-trip', extra: widget.tripId);
 
       case Failure(:final code):
+        HapticFeedback.heavyImpact();
         if (code == 'CONFLICT') {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -135,7 +138,10 @@ class _ReportIncidentScreenState extends ConsumerState<ReportIncidentScreen> {
               const SizedBox(height: 12),
               _TypeGrid(
                 selected: formState.selectedType,
-                onSelected: ref.read(incidentProvider.notifier).selectType,
+                onSelected: (type) {
+                  HapticFeedback.selectionClick();
+                  ref.read(incidentProvider.notifier).selectType(type);
+                },
               ),
 
               const SizedBox(height: 24),
@@ -148,7 +154,10 @@ class _ReportIncidentScreenState extends ConsumerState<ReportIncidentScreen> {
               const SizedBox(height: 12),
               _SeveritySelector(
                 value:     formState.severity,
-                onChanged: ref.read(incidentProvider.notifier).setSeverity,
+                onChanged: (v) {
+                  HapticFeedback.selectionClick();
+                  ref.read(incidentProvider.notifier).setSeverity(v);
+                },
               ),
 
               const SizedBox(height: 24),

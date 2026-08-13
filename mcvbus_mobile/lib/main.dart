@@ -29,6 +29,7 @@ import 'db/location_db.dart';
 import 'services/auth_service.dart';
 import 'services/incident_service.dart';
 import 'services/location_service.dart';
+import 'services/profile_service.dart';
 import 'services/signalr_service.dart';
 import 'services/trip_service.dart';
 import 'services/driver_trip_service.dart';
@@ -40,6 +41,7 @@ import 'store/driver_schedule_provider.dart' show DriverScheduleNotifier, driver
 import 'store/driver_active_trip_provider.dart' show DriverActiveTripNotifier, driverTripServiceProvider, driverActiveTripProvider;
 import 'store/incident_provider.dart' show IncidentNotifier, incidentServiceProvider, incidentProvider;
 import 'store/location_upload_provider.dart' show LocationUploadNotifier, locationServiceProvider, locationUploadProvider;
+import 'store/profile_provider.dart' show ProfileNotifier, profileServiceProvider, profileProvider;
 import 'store/notification_provider.dart' show NotificationNotifier, notificationsApiProvider, notificationServiceProvider, notificationProvider;
 import 'store/request_provider.dart' show RequestNotifier, requestsApiProvider, requestProvider;
 import 'router/app_router.dart';
@@ -90,6 +92,7 @@ class _McvBusAppState extends ConsumerState<McvBusApp> {
   late final IncidentService     _incidentService;
   late final LocationDb          _locationDb;
   late final LocationService     _locationService;
+  late final ProfileService      _profileService;
   late final NotificationsApi    _notificationsApi;
   late final NotificationService _notificationService;
   late final RequestsApi         _requestsApi;
@@ -143,6 +146,7 @@ class _McvBusAppState extends ConsumerState<McvBusApp> {
     _incidentService     = IncidentService(_incidentsApi);
     _locationDb          = LocationDb();
     _locationService     = LocationService(_tripsApi, _locationDb);
+    _profileService      = ProfileService(_authApi, authNotifier);
     _notificationsApi    = NotificationsApi(_dio);
     _notificationService = NotificationService(_notificationsApi);
     _requestsApi         = RequestsApi(_dio);
@@ -168,6 +172,8 @@ class _McvBusAppState extends ConsumerState<McvBusApp> {
         incidentProvider.overrideWith(IncidentNotifier.new),
         locationServiceProvider.overrideWithValue(_locationService),
         locationUploadProvider.overrideWith(LocationUploadNotifier.new),
+        profileServiceProvider.overrideWithValue(_profileService),
+        profileProvider.overrideWith(ProfileNotifier.new),
         notificationsApiProvider.overrideWithValue(_notificationsApi),
         notificationServiceProvider.overrideWithValue(_notificationService),
         notificationProvider.overrideWith(NotificationNotifier.new),

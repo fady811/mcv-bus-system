@@ -16,6 +16,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 
 class HoldToConfirmButton extends StatefulWidget {
   final String        label;
@@ -49,6 +50,7 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton>
     _ctrl = AnimationController(vsync: this, duration: widget.holdDuration)
       ..addStatusListener((status) {
         if (status == AnimationStatus.completed) {
+          HapticFeedback.heavyImpact();
           widget.onConfirmed();
           _ctrl.reset();
         }
@@ -61,8 +63,22 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton>
     super.dispose();
   }
 
-  void _start()  { if (widget.enabled) _ctrl.forward(); }
-  void _cancel() { if (_ctrl.status != AnimationStatus.completed) _ctrl.reverse(); }
+  void _start() {
+    if (!widget.enabled) return;
+    HapticFeedback.lightImpact(); // felt the moment the hold begins
+    _ctrl.forward();
+  }
+
+  void _cancel() {
+    if (_ctrl.status != AnimationStatus.completed) _ctrl.reverse();
+  }
+
+  /// "Hold… 2s" style countdown — tells the driver exactly how much longer,
+  /// rather than a static "Hold to confirm…" that doesn't move.
+  String get _holdLabel {
+    final remaining = (widget.holdDuration.inMilliseconds * (1 - _ctrl.value) / 1000).ceil();
+    return 'Keep holding… ${remaining}s';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +116,7 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton>
                     Icon(widget.icon, color: widget.enabled ? widget.color : Colors.white38, size: 20),
                     const SizedBox(width: 8),
                     Text(
-                      _ctrl.value > 0 ? 'Hold to confirm…' : widget.label,
+                      _ctrl.value > 0 ? _holdLabel : widget.label,
                       style: TextStyle(
                         color:      widget.enabled ? widget.color : Colors.white38,
                         fontWeight: FontWeight.bold,

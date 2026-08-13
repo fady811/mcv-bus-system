@@ -6,11 +6,13 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../models/trip.dart';
 import '../../store/auth_provider.dart';
 import '../../store/driver_schedule_provider.dart';
+import '../../store/notification_provider.dart';
 import '../../widgets/status_chip.dart';
 
 // ── Constants ─────────────────────────────────────────────────────────────
@@ -26,8 +28,9 @@ class DriverHomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user  = ref.watch(authProvider).user;
-    final state = ref.watch(driverScheduleProvider);
+    final user         = ref.watch(authProvider).user;
+    final state        = ref.watch(driverScheduleProvider);
+    final unreadCount  = ref.watch(notificationProvider.select((s) => s.unreadCount));
 
     return Scaffold(
       backgroundColor: _bg,
@@ -36,8 +39,21 @@ class DriverHomeScreen extends ConsumerWidget {
         title: const Text('My Schedule', style: TextStyle(color: Colors.white)),
         actions: [
           IconButton(
-            icon:      const Icon(Icons.notifications_outlined, color: Colors.white),
-            onPressed: () {},
+            icon: Badge(
+              isLabelVisible: unreadCount > 0,
+              label: Text(unreadCount > 99 ? '99+' : '$unreadCount', style: const TextStyle(fontSize: 10)),
+              child: const Icon(Icons.notifications_outlined, color: Colors.white),
+            ),
+            tooltip:   'Notifications',
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              context.go('/driver/notifications');
+            },
+          ),
+          IconButton(
+            icon:      const Icon(Icons.person_outline, color: Colors.white),
+            tooltip:   'Profile & Settings',
+            onPressed: () => context.go('/driver/profile'),
           ),
         ],
       ),
@@ -49,7 +65,10 @@ class DriverHomeScreen extends ConsumerWidget {
       floatingActionButton: state.highlightedTrip != null
           ? FloatingActionButton.extended(
               heroTag:   'driverStartTripFab',
-              onPressed: () => context.go('/driver/trip-start', extra: state.highlightedTrip!.tripId),
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                context.go('/driver/trip-start', extra: state.highlightedTrip!.tripId);
+              },
               backgroundColor: _amber,
               foregroundColor: Colors.black,
               icon:  const Icon(Icons.play_arrow_rounded),
@@ -129,7 +148,10 @@ class DriverHomeScreen extends ConsumerWidget {
           return _ScheduleCard(
             trip:        trip,
             highlighted: trip.tripId == highlightedId,
-            onTap:       () => context.go('/driver/trip-start', extra: trip.tripId),
+            onTap:       () {
+              HapticFeedback.selectionClick();
+              context.go('/driver/trip-start', extra: trip.tripId);
+            },
           );
         },
       ),

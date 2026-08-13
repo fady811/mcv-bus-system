@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../store/auth_provider.dart';
 import '../../store/notification_provider.dart';
+import '../../store/ui_provider.dart';
 import 'track_screen.dart';
 import 'notifications_screen.dart';
 import 'requests_screen.dart';
@@ -24,24 +25,25 @@ class EmployeeHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _EmployeeHomeScreenState extends ConsumerState<EmployeeHomeScreen> {
-  int _tabIndex = 0;
-
   @override
   Widget build(BuildContext context) {
     final user         = ref.watch(authProvider).user;
     final unreadCount  = ref.watch(
       notificationProvider.select((s) => s.unreadCount),
     );
+    // Shared with FCM deep-link handling — a "Request"/"Trip" notification
+    // tap sets this provider to jump straight to the relevant tab.
+    final tabIndex = ref.watch(employeeTabIndexProvider);
 
     return Scaffold(
       backgroundColor: const Color(0xFF0D1117),
 
       // AppBar only on non-tracking tabs
-      appBar: _tabIndex != 0
+      appBar: tabIndex != 0
           ? AppBar(
               backgroundColor: const Color(0xFF161B22),
               title: Text(
-                switch (_tabIndex) {
+                switch (tabIndex) {
                   1 => 'Notifications',
                   2 => 'My Requests',
                   _ => 'Trip History',
@@ -49,12 +51,24 @@ class _EmployeeHomeScreenState extends ConsumerState<EmployeeHomeScreen> {
                 style: const TextStyle(color: Colors.white),
               ),
               actions: [
+                // "Mark all read" — only meaningful on the Notifications tab,
+                // and only shown once there's something to mark.
+                if (tabIndex == 1 && unreadCount > 0)
+                  TextButton(
+                    onPressed: () => ref.read(notificationProvider.notifier).markAllRead(),
+                    child: const Text(
+                      'Mark all read',
+                      style: TextStyle(color: Color(0xFFF59E0B), fontSize: 13),
+                    ),
+                  ),
                 // Logout via profile icon
                 PopupMenuButton<String>(
                   icon: const Icon(Icons.person_outline, color: Colors.white),
                   color: const Color(0xFF161B22),
                   onSelected: (value) {
-                    if (value == 'logout') {
+                    if (value == 'profile') {
+                      context.go('/employee/profile');
+                    } else if (value == 'logout') {
                       ref.read(authProvider.notifier).logout();
                       context.go('/login');
                     }
@@ -71,6 +85,16 @@ class _EmployeeHomeScreenState extends ConsumerState<EmployeeHomeScreen> {
                       ),
                     ),
                     const PopupMenuDivider(),
+                    const PopupMenuItem(
+                      value: 'profile',
+                      child: Row(
+                        children: [
+                          Icon(Icons.settings_outlined, color: Colors.white70, size: 16),
+                          SizedBox(width: 8),
+                          Text('Profile & Settings', style: TextStyle(color: Colors.white70)),
+                        ],
+                      ),
+                    ),
                     const PopupMenuItem(
                       value: 'logout',
                       child: Row(
@@ -89,7 +113,7 @@ class _EmployeeHomeScreenState extends ConsumerState<EmployeeHomeScreen> {
 
       // IndexedStack keeps each tab alive when switching
       body: IndexedStack(
-        index: _tabIndex,
+        index: tabIndex,
         children: const [
           TrackScreen(),
           NotificationsScreen(),
@@ -99,8 +123,8 @@ class _EmployeeHomeScreenState extends ConsumerState<EmployeeHomeScreen> {
       ),
 
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _tabIndex,
-        onDestinationSelected: (i) => setState(() => _tabIndex = i),
+        selectedIndex: tabIndex,
+        onDestinationSelected: (i) => ref.read(employeeTabIndexProvider.notifier).state = i,
         destinations: [
           const NavigationDestination(
             icon:         Icon(Icons.location_on_outlined),

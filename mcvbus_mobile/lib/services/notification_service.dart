@@ -49,13 +49,35 @@ class NotificationService {
       onForegroundMessage();
     });
 
-    // Tap from background / terminated state.
+    // Tap from background state (app was still alive, just not foregrounded).
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       final type  = message.data['relatedEntityType'] as String?;
       final idStr = message.data['relatedEntityId']   as String?;
       debugPrint('[FCM] opened app via notification: type=$type id=$idStr');
       onDeepLink(type ?? '', int.tryParse(idStr ?? ''));
     });
+  }
+
+  /// Tap from a fully terminated state — the app process didn't exist yet
+  /// when the tap happened, so `onMessageOpenedApp` never fires for it (that
+  /// stream listener above is only registered after this launch completes).
+  /// FCM instead hands the tapped message back once via `getInitialMessage`;
+  /// call this once during boot (after [setupFcmListeners]) and route the
+  /// same way as a live deep-link tap.
+  Future<void> handleInitialMessage({
+    required void Function(String type, int? entityId) onDeepLink,
+  }) async {
+    if (kIsWeb) return;
+    try {
+      final message = await FirebaseMessaging.instance.getInitialMessage();
+      if (message == null) return;
+      final type  = message.data['relatedEntityType'] as String?;
+      final idStr = message.data['relatedEntityId']   as String?;
+      debugPrint('[FCM] launched from terminated state via notification: type=$type id=$idStr');
+      onDeepLink(type ?? '', int.tryParse(idStr ?? ''));
+    } catch (e) {
+      debugPrint('[FCM] getInitialMessage failed: $e');
+    }
   }
 
   /// Refresh the FCM token and push it to the backend for this user.

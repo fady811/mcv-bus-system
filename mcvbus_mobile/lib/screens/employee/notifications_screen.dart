@@ -1,20 +1,28 @@
-/// NotificationsScreen — Phase 3: Employee notification inbox.
+/// NotificationsScreen — Phase 3: notification inbox, shared by both roles.
 ///
 /// Features:
 ///   • Grouped list: Today / Yesterday / Earlier
 ///   • Colored icon per notification type
 ///   • Unread blue dot, cleared on tap (optimistic)
-///   • "Mark all read" in the app bar
 ///   • Pull-to-refresh
 ///   • Infinite scroll (load more on reaching the bottom)
 ///   • Empty state and error state
+///
+/// Body-only — no AppBar/Scaffold of its own. Employee reaches this embedded
+/// as a bottom-nav tab inside [EmployeeHomeScreen] (which supplies the AppBar
+/// and its own "Mark all read" action); Driver reaches it as a standalone
+/// pushed route via `/driver/notifications` (see [DriverNotificationsScreen]).
+/// It used to carry its own `SliverAppBar`, which — stacked under the
+/// employee shell's AppBar — rendered two app bars on the Notifications tab.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../models/notification.dart';
+import '../../store/auth_provider.dart';
 import '../../store/notification_provider.dart';
+import '../../store/ui_provider.dart';
 import '../../utils/enums.dart';
 
 // ── Icon / colour helpers ─────────────────────────────────────────────────
@@ -56,26 +64,6 @@ class NotificationsScreen extends ConsumerWidget {
       onRefresh:   notifier.loadAll,
       child: CustomScrollView(
         slivers: [
-          SliverAppBar(
-            pinned:          true,
-            title:           const Text('Notifications'),
-            backgroundColor: const Color(0xFF161B22),
-            forceElevated:   true,
-            actions: [
-              if (state.unreadCount > 0)
-                TextButton(
-                  onPressed: notifier.markAllRead,
-                  child: const Text(
-                    'Mark all read',
-                    style: TextStyle(
-                      color:    Color(0xFFF59E0B),
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-
           // ── Loading skeleton ────────────────────────────────────────
           if (state.isLoading && state.notifications.isEmpty)
             const SliverFillRemaining(
@@ -100,7 +88,7 @@ class NotificationsScreen extends ConsumerWidget {
 
           // ── List ────────────────────────────────────────────────────
           else ...[
-            ..._buildGroupedSliver(state, notifier, context),
+            ..._buildGroupedSliver(state, notifier, ref, context),
 
             // Load-more indicator / end sentinel
             if (state.isLoading)
@@ -130,6 +118,7 @@ class NotificationsScreen extends ConsumerWidget {
   List<Widget> _buildGroupedSliver(
     NotificationState state,
     NotificationNotifier notifier,
+    WidgetRef ref,
     BuildContext context,
   ) {
     final grouped = state.grouped;
@@ -151,7 +140,7 @@ class NotificationsScreen extends ConsumerWidget {
               notification: items[i],
               onTap: () {
                 notifier.markRead(items[i].notificationId);
-                _navigate(context, items[i]);
+                _navigate(ref, context, items[i]);
               },
             ),
             childCount: items.length,
@@ -163,17 +152,29 @@ class NotificationsScreen extends ConsumerWidget {
     return sliver;
   }
 
-  void _navigate(BuildContext context, NotificationDto n) {
+  /// Deep-link map per Phase 3 spec, resolved by the tapping user's actual
+  /// role rather than assuming Employee — this screen is also reached by
+  /// Driver via the standalone `/driver/notifications` route.
+  ///   "Trip"     → Employee: Track tab · Driver: Schedule
+  ///   "Request"  → Employee: Requests tab (Employee-only concept)
+  ///   "Incident" → currently Admin-only on the backend; no mobile target yet
+  void _navigate(WidgetRef ref, BuildContext context, NotificationDto n) {
     if (n.relatedEntityType == null) return;
-    // Deep-link map per spec:
-    //   "Trip"     → /employee (track screen — Phase 2)
-    //   "Request"  → /employee/requests (Phase 4)
-    //   "Incident" → driver only — no-op here
+    final role = ref.read(authProvider).user?.role;
+
     switch (n.relatedEntityType) {
       case 'Trip':
-        context.go('/employee');
+        if (role == UserRole.driver) {
+          context.go('/driver');
+        } else {
+          ref.read(employeeTabIndexProvider.notifier).state = 0; // Track tab
+          context.go('/employee');
+        }
       case 'Request':
-        context.go('/employee/requests');
+        if (role != UserRole.driver) {
+          ref.read(employeeTabIndexProvider.notifier).state = 2; // Requests tab
+          context.go('/employee');
+        }
     }
   }
 }

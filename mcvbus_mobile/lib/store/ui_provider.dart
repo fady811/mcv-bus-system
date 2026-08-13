@@ -2,6 +2,7 @@
 /// Holds cross-screen UI flags: SignalR connectivity, badge counts.
 library;
 
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class UiState {
@@ -44,3 +45,9 @@ class UiNotifier extends Notifier<UiState> {
 }
 
 final uiProvider = NotifierProvider<UiNotifier, UiState>(UiNotifier.new);
+
+/// Which tab is active on [EmployeeHomeScreen] (0 = Track, 1 = Notifications,
+/// 2 = Requests, 3 = History). Lets FCM deep-link handling jump straight to
+/// a tab (e.g. a "Request" notification opens the Requests tab) without
+/// threading a callback through the router.
+final employeeTabIndexProvider = StateProvider<int>((ref) => 0);

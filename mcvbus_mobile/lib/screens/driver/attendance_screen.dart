@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/trip.dart';
 import '../../store/trip_provider.dart' show tripsApiProvider;
@@ -61,13 +62,27 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     }
   }
 
-  void _setStatus(int userId, AttendanceStatus status) {
+  void _setStatus(int userId, AttendanceStatus status, {bool haptic = true}) {
     final idx = _records.indexWhere((r) => r.userId == userId);
     if (idx == -1) return;
+    if (_records[idx].status == status) return; // no-op, skip the buzz
+    if (haptic) HapticFeedback.selectionClick();
     setState(() {
       _records[idx] = _records[idx].copyWith(status: status);
       _changes[userId] = status;
     });
+  }
+
+  /// Marks every unlocked (non-`NotifiedAbsence`) passenger Present in one
+  /// tap — the common case on a normal trip, and the tedious part of this
+  /// screen without it (tapping through a full bus one row at a time).
+  void _markAllPresent() {
+    HapticFeedback.mediumImpact();
+    for (final r in _records) {
+      if (r.status != AttendanceStatus.notifiedAbsence) {
+        _setStatus(r.userId, AttendanceStatus.present, haptic: false);
+      }
+    }
   }
 
   Future<void> _save() async {
@@ -76,12 +91,14 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     try {
       await ref.read(tripsApiProvider).updateAttendance(widget.tripId, UpdateAttendanceBody(_changes));
       if (!mounted) return;
+      HapticFeedback.mediumImpact();
       setState(() { _isSaving = false; _changes.clear(); });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Attendance saved'), behavior: SnackBarBehavior.floating),
       );
     } catch (e) {
       if (!mounted) return;
+      HapticFeedback.heavyImpact();
       setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not save attendance. Please try again.'),
@@ -92,35 +109,73 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
 
   // 4. Build
 
+  Future<bool> _confirmDiscard() async {
+    if (!_hasChanges) return true;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _surface,
+        title: const Text('Discard changes?', style: TextStyle(color: Colors.white)),
+        content: const Text(
+          'You marked attendance for one or more passengers but haven\'t saved yet.',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Keep editing')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Discard', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    return discard ?? false;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _surface,
-        title: const Text('Passengers', style: TextStyle(color: Colors.white)),
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: _amber, strokeWidth: 2))
-          : _error != null
-              ? _buildError(_error!)
-              : _buildList(),
-      bottomNavigationBar: _isLoading || _error != null
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: FilledButton(
-                  onPressed: (_hasChanges && !_isSaving) ? _save : null,
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 20, height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
-                        )
-                      : Text(_hasChanges ? 'Save' : 'No changes'),
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (await _confirmDiscard() && mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
+        backgroundColor: _bg,
+        appBar: AppBar(
+          backgroundColor: _surface,
+          title: const Text('Passengers', style: TextStyle(color: Colors.white)),
+          actions: [
+            if (!_isLoading && _error == null && _records.isNotEmpty)
+              TextButton.icon(
+                onPressed: _markAllPresent,
+                icon:  const Icon(Icons.done_all_rounded, size: 18, color: _amber),
+                label: const Text('All present', style: TextStyle(color: _amber, fontSize: 13)),
+              ),
+          ],
+        ),
+        body: _isLoading
+            ? const Center(child: CircularProgressIndicator(color: _amber, strokeWidth: 2))
+            : _error != null
+                ? _buildError(_error!)
+                : _buildList(),
+        bottomNavigationBar: _isLoading || _error != null
+            ? null
+            : SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: FilledButton(
+                    onPressed: (_hasChanges && !_isSaving) ? _save : null,
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 20, height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                          )
+                        : Text(_hasChanges ? 'Save' : 'No changes'),
+                  ),
                 ),
               ),
-            ),
+      ),
     );
   }
 

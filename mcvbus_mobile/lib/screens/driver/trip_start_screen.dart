@@ -9,6 +9,7 @@ library;
 
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../models/trip.dart';
@@ -68,6 +69,7 @@ class _TripStartScreenState extends ConsumerState<TripStartScreen> {
   }
 
   Future<void> _onStartPressed() async {
+    HapticFeedback.mediumImpact();
     final result = await ref.read(driverActiveTripProvider.notifier).startTrip(widget.tripId);
 
     if (!mounted) return;
@@ -84,8 +86,18 @@ class _TripStartScreenState extends ConsumerState<TripStartScreen> {
           if (!mounted) return;
           context.go('/driver/active-trip', extra: widget.tripId);
         } else {
+          HapticFeedback.heavyImpact();
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(message), backgroundColor: Colors.red, behavior: SnackBarBehavior.floating),
+            SnackBar(
+              content: Text(message),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+              action: SnackBarAction(
+                label:    'Retry',
+                textColor: Colors.white,
+                onPressed: _onStartPressed,
+              ),
+            ),
           );
         }
     }
