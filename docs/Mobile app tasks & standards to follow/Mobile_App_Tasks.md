@@ -499,20 +499,20 @@
 
 ---
 
-## Phase 9 — Driver: Report Incident
+## Phase 9 — Driver: Report Incident ✅
 
 ### API Calls
 
-- [ ] `POST /trips/{tripId}/incidents` — report incident
+- [x] `POST /trips/{tripId}/incidents` — report incident
   - **Headers:** `Authorization: Bearer <accessToken>`
   - **Request:** `{ incidentType: string ✱, severity: byte ✱, description?: string, latitude?: decimal, longitude?: decimal }`
   - **Field details:**
     - `incidentType` — one of `"Breakdown"`, `"Accident"`, `"Traffic"`, `"Other"`
-    - `severity` — 1 (low) to 5 (critical)
-    - `latitude` / `longitude` — auto-attach from current device GPS position. If omitted, the backend attaches the latest known trip location.
+    - `severity` — 1 (low) to 4 (critical) *(backend schema has 1–4; spec note of 5 is moot)*
+    - `latitude` / `longitude` — auto-attached from current device GPS. If omitted, backend uses last known trip location.
     - `description` — free-text detail, optional
-  - **Response 201:** `{ incidentId, tripId, driverId, driverName, incidentType, severity, description, latitude, longitude, reportedAt, isResolved: false, resolvedBy: null, resolvedByName: null, resolvedAt: null, resolutionNotes: null }`
-  - **Use:** Show confirmation: "Admin has been notified". Navigate back to Active Trip screen.
+  - **Response 201:** `{ incidentId, tripId, driverId, driverName, incidentType, severity, description, latitude, longitude, reportedAt, isResolved: false, … }`
+  - **Use:** Toast "Incident reported — admin notified". Navigate back to Active Trip screen.
   - **Errors:**
     - `403 FORBIDDEN` → "You are not the assigned driver of this trip"
     - `404 NOT_FOUND` → "Trip not found"
@@ -522,16 +522,16 @@
 
 ### Screen
 
-- [ ] Incident type (4 large colored cards in 2×2 grid):
+- [x] Incident type (4 large colored cards in 2×2 grid):
   - Breakdown (red) → `incidentType: "Breakdown"`
   - Accident (dark red) → `incidentType: "Accident"`
   - Heavy Traffic (orange) → `incidentType: "Traffic"`
-  - Other (blue) → `incidentType: "Other"`
-- [ ] Severity slider: 1 Low → 2 Medium → 3 High → 4 → 5 Critical (colour changes from green to red)
-- [ ] Description text field (optional, max 1000 chars)
-- [ ] "Location attached automatically" note (show current lat/lng as confirmation)
-- [ ] Submit → `POST /trips/{tripId}/incidents` → "Admin has been notified" confirmation
-- [ ] Handle when offline: show error "Internet connection required to report incidents"
+  - Other (amber) → `incidentType: "Other"`
+- [x] Severity selector: Low / Medium / High / Critical (colour changes green → amber → orange → red, with progress bar)
+- [x] Description text field (optional, max 1000 chars)
+- [x] "Location attached automatically" note (shows live lat/lng or fetching state)
+- [x] Submit → `POST /trips/{tripId}/incidents` → toast "Incident reported — admin notified" → back to Active Trip
+- [x] Handle when offline: amber banner "Internet connection required to report incidents" + submit disabled
 
 ---
 

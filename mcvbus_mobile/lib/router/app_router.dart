@@ -10,7 +10,7 @@
 ///   /driver            → DriverHomeScreen    (role guard: Driver)
 ///   /driver/active-trip     → ActiveTripScreen
 ///   /driver/trip-start      → TripStartScreen
-///   /driver/incidents/new   → ReportIncidentScreen (Phase 9 — placeholder)
+///   /driver/incidents/new   → ReportIncidentScreen (Phase 9)
 ///   /driver/attendance      → AttendanceScreen
 ///
 /// The splash screen handles the boot token-refresh check and then
@@ -29,6 +29,7 @@ import '../screens/driver/driver_home_screen.dart';
 import '../screens/driver/trip_start_screen.dart';
 import '../screens/driver/active_trip_screen.dart';
 import '../screens/driver/attendance_screen.dart';
+import '../screens/driver/report_incident_screen.dart';
 import '../utils/enums.dart';
 
 // ── Route names ───────────────────────────────────────────────────────────
@@ -141,11 +142,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path:    'incidents/new',
-            // Phase 9 — placeholder for now; tripId carried through ready to consume.
-            builder: (_, state) => _PlaceholderScreen(
-              'Report Incident',
-              tripId: state.extra as int?,
-            ),
+            builder: (_, state) => ReportIncidentScreen(tripId: state.extra as int),
           ),
           GoRoute(
             path:    'attendance',

@@ -21,11 +21,13 @@ import 'package:firebase_core/firebase_core.dart';
 
 import 'api/client.dart';
 import 'api/auth_api.dart';
+import 'api/incidents_api.dart';
 import 'api/trips_api.dart';
 import 'api/notifications_api.dart';
 import 'api/requests_api.dart';
 import 'db/location_db.dart';
 import 'services/auth_service.dart';
+import 'services/incident_service.dart';
 import 'services/location_service.dart';
 import 'services/signalr_service.dart';
 import 'services/trip_service.dart';
@@ -36,6 +38,7 @@ import 'store/trip_provider.dart' show TripNotifier, tripsApiProvider, signalRSe
 import 'store/trip_history_provider.dart' show TripHistoryNotifier, tripHistoryProvider;
 import 'store/driver_schedule_provider.dart' show DriverScheduleNotifier, driverScheduleProvider;
 import 'store/driver_active_trip_provider.dart' show DriverActiveTripNotifier, driverTripServiceProvider, driverActiveTripProvider;
+import 'store/incident_provider.dart' show IncidentNotifier, incidentServiceProvider, incidentProvider;
 import 'store/location_upload_provider.dart' show LocationUploadNotifier, locationServiceProvider, locationUploadProvider;
 import 'store/notification_provider.dart' show NotificationNotifier, notificationsApiProvider, notificationServiceProvider, notificationProvider;
 import 'store/request_provider.dart' show RequestNotifier, requestsApiProvider, requestProvider;
@@ -83,6 +86,8 @@ class _McvBusAppState extends ConsumerState<McvBusApp> {
   late final SignalRService      _signalR;
   late final TripService         _tripService;
   late final DriverTripService   _driverTripService;
+  late final IncidentsApi        _incidentsApi;
+  late final IncidentService     _incidentService;
   late final LocationDb          _locationDb;
   late final LocationService     _locationService;
   late final NotificationsApi    _notificationsApi;
@@ -134,6 +139,8 @@ class _McvBusAppState extends ConsumerState<McvBusApp> {
     // one user is only ever Employee or Driver at a time, so one hub
     // connection per app session is correct.
     _driverTripService   = DriverTripService(_tripsApi, _signalR);
+    _incidentsApi        = IncidentsApi(_dio);
+    _incidentService     = IncidentService(_incidentsApi);
     _locationDb          = LocationDb();
     _locationService     = LocationService(_tripsApi, _locationDb);
     _notificationsApi    = NotificationsApi(_dio);
@@ -157,6 +164,8 @@ class _McvBusAppState extends ConsumerState<McvBusApp> {
         driverScheduleProvider.overrideWith(DriverScheduleNotifier.new),
         driverTripServiceProvider.overrideWithValue(_driverTripService),
         driverActiveTripProvider.overrideWith(DriverActiveTripNotifier.new),
+        incidentServiceProvider.overrideWithValue(_incidentService),
+        incidentProvider.overrideWith(IncidentNotifier.new),
         locationServiceProvider.overrideWithValue(_locationService),
         locationUploadProvider.overrideWith(LocationUploadNotifier.new),
         notificationsApiProvider.overrideWithValue(_notificationsApi),
