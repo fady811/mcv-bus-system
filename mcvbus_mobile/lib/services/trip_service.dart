@@ -49,7 +49,15 @@ class TripService {
 
   /// Connect and subscribe to all events for [tripId].
   /// [notifier] receives callbacks for each event.
-  Future<void> subscribeToTrip(int tripId, {required TripNotifier notifier}) async {
+  /// [myStopId] is the employee's own boarding stop (from their profile's
+  /// `defaultStopId`) — used to filter ETA/stop-arrival events down to the
+  /// stop this employee actually cares about. Null if the employee has no
+  /// default stop assigned yet.
+  Future<void> subscribeToTrip(
+    int tripId, {
+    required TripNotifier notifier,
+    int? myStopId,
+  }) async {
     // Start connection if not already connected
     if (!_signalR.isConnected) {
       await _signalR.start();
@@ -69,12 +77,12 @@ class TripService {
 
     _signalR.on('etaupdated', (args) {
       if (args.isEmpty) return;
-      notifier.onEtaUpdated(args[0] as Map<String, dynamic>, 0);
+      notifier.onEtaUpdated(args[0] as Map<String, dynamic>, myStopId);
     });
 
     _signalR.on('stoparrived', (args) {
       if (args.isEmpty) return;
-      notifier.onStopArrived(args[0] as Map<String, dynamic>, 0);
+      notifier.onStopArrived(args[0] as Map<String, dynamic>, myStopId);
     });
 
     _signalR.on('tripstarted', (args) {

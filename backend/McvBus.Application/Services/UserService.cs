@@ -115,7 +115,7 @@ public class UserService : IUserService
         return MapDetail(created!);
     }
 
-    public async Task<UserDetailDto> UpdateUserAsync(int userId, UpdateUserRequest request, string rowVersion, CancellationToken ct = default)
+    public async Task<UserDetailDto> UpdateUserAsync(int userId, UpdateUserRequest request, byte[] rowVersion, CancellationToken ct = default)
     {
         var user = await _db.Users
             .Include(u => u.Role)
@@ -123,8 +123,7 @@ public class UserService : IUserService
             ?? throw new NotFoundException("User", userId);
 
         // Optimistic concurrency: compare supplied row version
-        var supplied = Convert.FromBase64String(rowVersion);
-        if (!user.RowVersion!.SequenceEqual(supplied))
+        if (!user.RowVersion!.SequenceEqual(rowVersion))
             throw new ConflictException("The user record was modified by another request.", ErrorCodes.RowVersionMismatch);
 
         var role = await _db.Roles.FirstOrDefaultAsync(r => r.RoleName == request.RoleName, ct)

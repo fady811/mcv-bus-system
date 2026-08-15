@@ -348,10 +348,35 @@ public class RequestService : IRequestService
 
     private async Task ApplyApprovalSideEffectsAsync(Request request, CancellationToken ct)
     {
-        // RouteChange / TemporaryStopChange: date-scoped override.
-        // Permanent EmployeeRoutes must NOT be modified (spec requirement + checklist item).
+        // TemporaryStopChange: date-scoped override only.
         // The approved request itself becomes the override record — no separate table needed.
         // Query-time logic reads approved requests for a given date when resolving employee placement.
+
+        if (request.RequestType == RequestType.RouteChange)
+        {
+            // RouteChange is a *permanent* reassignment (per API spec RequestType table),
+            // so it replaces the employee's EmployeeRoutes assignment, mirroring
+            // UserService.UpdateUserRoutesAsync's replace-all pattern.
+            var routeChange = request.RouteChange
+                ?? await _db.RouteChangeRequests.FindAsync([request.RequestId], ct);
+
+            if (routeChange is not null)
+            {
+                var existing = await _db.EmployeeRoutes
+                    .Where(er => er.UserId == request.UserId)
+                    .ToListAsync(ct);
+                _db.EmployeeRoutes.RemoveRange(existing);
+
+                _db.EmployeeRoutes.Add(new EmployeeRoute
+                {
+                    UserId = request.UserId,
+                    RouteId = routeChange.RequestedRouteId,
+                    StopId = routeChange.RequestedStopId,
+                    AssignedByAdmin = true,
+                    CreatedAt = DateTime.UtcNow,
+                });
+            }
+        }
 
         if (request.RequestType == RequestType.Absence)
         {

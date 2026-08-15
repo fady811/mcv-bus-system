@@ -10,7 +10,6 @@
 ///   GoRouter                 → AppRouter (reads auth state)
 ///
 /// Firebase is initialised before [runApp] so FCM works from the first frame.
-/// TODO: run `flutterfire configure` to generate lib/firebase_options.dart.
 library;
 
 import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
@@ -19,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import 'firebase_options.dart';
 import 'api/client.dart';
 import 'api/auth_api.dart';
 import 'api/incidents_api.dart';
@@ -51,20 +51,14 @@ import 'utils/constants.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Firebase requires explicit FirebaseOptions on web.
   // This is a mobile app — skip Firebase init when running in a browser
-  // (e.g. during development with `flutter run -d chrome`).
-  // On Android/iOS it reads from google-services.json / GoogleService-Info.plist.
-  // TODO(setup): run `flutterfire configure` to generate firebase_options.dart,
-  //              then replace the guard below with:
-  //              await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // (e.g. during development with `flutter run -d chrome`); web isn't a
+  // configured platform in firebase_options.dart.
   if (!kIsWeb) {
     try {
-      await Firebase.initializeApp();
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
     } catch (e) {
-      // Placeholder config — Firebase features (FCM) will not work until
-      // `flutterfire configure` is run and real options are added.
-      debugPrint('[main] Firebase init skipped: $e');
+      debugPrint('[main] Firebase init failed: $e');
     }
   }
 

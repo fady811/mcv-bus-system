@@ -74,14 +74,12 @@ public class NotificationService : INotificationService
                 .Distinct()
                 .ToListAsync(ct),
 
-            "Trip" => await ResolveTripRecipientsAsync(request.TargetId!.Value, ct),
-
-            "Role" => await _db.Users
-                .Where(u => u.RoleId == (byte)request.TargetId!.Value)
+            "User" => await _db.Users
+                .Where(u => u.UserId == request.TargetId!.Value)
                 .Select(u => u.UserId)
                 .ToListAsync(ct),
 
-            "AllUsers" => await _db.Users.Select(u => u.UserId).ToListAsync(ct),
+            "All" => await _db.Users.Select(u => u.UserId).ToListAsync(ct),
 
             _ => throw new ValidationException(new Dictionary<string, string[]>
             {
@@ -218,17 +216,5 @@ public class NotificationService : INotificationService
                 .ExecuteUpdateAsync(s => s.SetProperty(u => u.FcmToken, (string?)null), ct);
 
         await _db.SaveChangesAsync(ct);
-    }
-
-    private async Task<List<int>> ResolveTripRecipientsAsync(int tripId, CancellationToken ct)
-    {
-        var trip = await _db.Trips.FindAsync([tripId], ct)
-            ?? throw new NotFoundException("Trip", tripId);
-
-        return await _db.EmployeeRoutes
-            .Where(er => er.RouteId == trip.RouteId)
-            .Select(er => er.UserId)
-            .Distinct()
-            .ToListAsync(ct);
     }
 }
