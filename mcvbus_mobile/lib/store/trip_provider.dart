@@ -6,6 +6,7 @@ import '../api/trips_api.dart';
 import '../models/trip.dart';
 import '../services/signalr_service.dart';
 import '../services/trip_service.dart';
+import 'auth_provider.dart';
 
 // ── State ─────────────────────────────────────────────────────────────────
 
@@ -93,13 +94,27 @@ class TripNotifier extends Notifier<TripState> {
       isLoading:  false,
     );
 
+    // The employee's own boarding stop — filters ETA/stop-arrival events
+    // down to the stop this employee actually cares about.
+    final myStopId = ref.read(authProvider).user?.defaultStopId;
+
     // Subscribe to real-time events for this trip
-    await _service.subscribeToTrip(trip.tripId, notifier: this);
+    await _service.subscribeToTrip(trip.tripId, notifier: this, myStopId: myStopId);
 
     // Poll for the current position immediately
     final pos = await _service.fetchLatestLocation(trip.tripId);
     if (pos != null) {
       state = state.copyWith(busPosition: pos);
+    }
+
+    // Fetch ETA immediately via REST — don't wait for the next SignalR
+    // EtaUpdated push, and this also re-populates ETA on every polling-
+    // fallback refresh (see TrackScreen._startPollingFallback).
+    if (myStopId != null) {
+      final eta = await _service.fetchEta(trip.tripId, myStopId);
+      if (eta != null) {
+        state = state.copyWith(eta: eta);
+      }
     }
   }
 
@@ -119,14 +134,14 @@ class TripNotifier extends Notifier<TripState> {
     );
   }
 
-  void onEtaUpdated(Map<String, dynamic> payload, int myStopId) {
+  void onEtaUpdated(Map<String, dynamic> payload, int? myStopId) {
     final stopId = payload['stopId'] as int?;
-    if (stopId != myStopId) return; // not my stop
+    if (myStopId == null || stopId != myStopId) return; // not my stop
 
     state = state.copyWith(eta: EtaDto.fromJson(payload));
   }
 
-  void onStopArrived(Map<String, dynamic> payload, int myStopId) {
+  void onStopArrived(Map<String, dynamic> payload, int? myStopId) {
     final event    = StopArrivedEvent.fromJson(payload);
     final current  = state.stopsAway;
 

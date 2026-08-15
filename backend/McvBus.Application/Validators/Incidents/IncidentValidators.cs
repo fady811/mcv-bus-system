@@ -9,8 +9,8 @@ public class ReportIncidentRequestValidator : AbstractValidator<ReportIncidentRe
     public ReportIncidentRequestValidator()
     {
         RuleFor(x => x.IncidentType).IsInEnum();
-        RuleFor(x => x.Severity).InclusiveBetween((byte)1, (byte)4)
-            .WithMessage("severity must be between 1 (Low) and 4 (Critical).");
+        RuleFor(x => x.Severity).InclusiveBetween((byte)1, (byte)5)
+            .WithMessage("severity must be between 1 (Low) and 5 (Critical).");
         RuleFor(x => x.Description).MaximumLength(1000);
         RuleFor(x => x.Latitude)
             .InclusiveBetween(-90m, 90m)

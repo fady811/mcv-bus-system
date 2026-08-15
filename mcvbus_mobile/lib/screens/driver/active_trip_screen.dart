@@ -95,10 +95,24 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
         children: [
           _MapLayer(mapController: _mapController, state: state),
 
+          // GPS permission denied — most severe, since tracking never even
+          // started. Shown above the offline/stale banners.
+          if (state.gpsPermissionDenied)
+            Positioned(
+              top:   MediaQuery.of(context).padding.top + 8,
+              left:  16,
+              right: 16,
+              child: _Banner(
+                message: state.bannerMessage ?? 'GPS permission required to start tracking.',
+                color:   Colors.red,
+                icon:    Icons.location_off_rounded,
+              ),
+            ),
+
           // Offline GPS buffering banner (Phase 8) — shown above stale banner
           if (!uploadState.isOnline)
             Positioned(
-              top:   MediaQuery.of(context).padding.top + 8,
+              top:   MediaQuery.of(context).padding.top + (state.gpsPermissionDenied ? 56 : 8),
               left:  16,
               right: 16,
               child: _Banner(
@@ -111,7 +125,9 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
 
           if (state.isTripStale)
             Positioned(
-              top:   MediaQuery.of(context).padding.top + (uploadState.isOnline ? 8 : 56),
+              top:   MediaQuery.of(context).padding.top
+                  + (state.gpsPermissionDenied ? 56 : 0)
+                  + (uploadState.isOnline ? 8 : 56),
               left:  16,
               right: 16,
               child: _Banner(

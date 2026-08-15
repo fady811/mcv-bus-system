@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "TODO_REPLACE_AFTER_FLUTTERFIRE_CONFIGURE",
-    "project_id": "TODO_REPLACE_AFTER_FLUTTERFIRE_CONFIGURE",
-    "storage_bucket": "TODO_REPLACE_AFTER_FLUTTERFIRE_CONFIGURE"
+    "project_number": "41604770536",
+    "project_id": "mcv-bus-system",
+    "storage_bucket": "mcv-bus-system.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "TODO_REPLACE_AFTER_FLUTTERFIRE_CONFIGURE",
+        "mobilesdk_app_id": "1:41604770536:android:7aa3fcd95feb3ed9ddf75d",
         "android_client_info": {
           "package_name": "com.mcv.mcvbus_mobile"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "TODO_REPLACE_AFTER_FLUTTERFIRE_CONFIGURE"
+          "current_key": "AIzaSyDDSPK8er23cVYoX3O4rlWDxKx3jKAy3Vo"
         }
       ],
       "services": {

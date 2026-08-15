@@ -44,6 +44,12 @@ class DriverActiveTripState {
   /// navigate back to the schedule.
   final bool wasClosedRemotely;
 
+  /// True when the OS denied (or the driver refused) location permission,
+  /// so the live position stream never started — the bus won't move on the
+  /// map until this is resolved. Distinct from [isTripStale] (signal lost
+  /// after tracking was working) and shown with its own banner.
+  final bool gpsPermissionDenied;
+
   const DriverActiveTripState({
     this.trip,
     this.isStarting = false,
@@ -58,6 +64,7 @@ class DriverActiveTripState {
     this.isTripStale = false,
     this.bannerMessage,
     this.wasClosedRemotely = false,
+    this.gpsPermissionDenied = false,
   });
 
   DriverActiveTripState copyWith({
@@ -74,23 +81,25 @@ class DriverActiveTripState {
     bool?    isTripStale,
     String?  bannerMessage,
     bool?    wasClosedRemotely,
+    bool?    gpsPermissionDenied,
     bool     clearStartError = false,
     bool     clearEndError   = false,
   }) {
     return DriverActiveTripState(
-      trip:              trip              ?? this.trip,
-      isStarting:        isStarting        ?? this.isStarting,
-      isEnding:          isEnding          ?? this.isEnding,
-      startError:        clearStartError   ? null : startError ?? this.startError,
-      endError:          clearEndError     ? null : endError   ?? this.endError,
-      position:          position          ?? this.position,
-      arrivedStopIds:    arrivedStopIds    ?? this.arrivedStopIds,
-      nextStopId:        nextStopId        ?? this.nextStopId,
-      etaMinutes:        etaMinutes        ?? this.etaMinutes,
-      etaSource:         etaSource         ?? this.etaSource,
-      isTripStale:       isTripStale       ?? this.isTripStale,
-      bannerMessage:     bannerMessage     ?? this.bannerMessage,
-      wasClosedRemotely: wasClosedRemotely ?? this.wasClosedRemotely,
+      trip:                trip                ?? this.trip,
+      isStarting:          isStarting          ?? this.isStarting,
+      isEnding:            isEnding            ?? this.isEnding,
+      startError:          clearStartError     ? null : startError ?? this.startError,
+      endError:            clearEndError       ? null : endError   ?? this.endError,
+      position:            position            ?? this.position,
+      arrivedStopIds:      arrivedStopIds      ?? this.arrivedStopIds,
+      nextStopId:          nextStopId          ?? this.nextStopId,
+      etaMinutes:          etaMinutes          ?? this.etaMinutes,
+      etaSource:           etaSource           ?? this.etaSource,
+      isTripStale:         isTripStale         ?? this.isTripStale,
+      bannerMessage:       bannerMessage       ?? this.bannerMessage,
+      wasClosedRemotely:   wasClosedRemotely   ?? this.wasClosedRemotely,
+      gpsPermissionDenied: gpsPermissionDenied ?? this.gpsPermissionDenied,
     );
   }
 }
@@ -149,7 +158,7 @@ class DriverActiveTripNotifier extends Notifier<DriverActiveTripState> {
   /// TripStartScreen) so heartbeat/position/SignalR always attach.
   Future<void> _afterStarted(int tripId) async {
     _startHeartbeat(tripId);
-    _startPositionStream();
+    await _startPositionStream();
     await _startLocationService(tripId); // Phase 8 — GPS buffer + upload
     await _service.subscribeToTrip(tripId, notifier: this);
     _subscribedTripId = tripId;
@@ -195,7 +204,18 @@ class DriverActiveTripNotifier extends Notifier<DriverActiveTripState> {
 
   // ── Position stream (display only — Phase 8 owns upload/buffering) ───────
 
-  void _startPositionStream() {
+  Future<void> _startPositionStream() async {
+    if (!await _ensureLocationPermission()) {
+      state = state.copyWith(
+        gpsPermissionDenied: true,
+        bannerMessage: 'GPS permission required to start tracking.',
+      );
+      debugPrint('[DriverActiveTripNotifier] location permission denied — position stream not started');
+      return;
+    }
+
+    state = state.copyWith(gpsPermissionDenied: false);
+
     _positionSub?.cancel();
     _positionSub = Geolocator.getPositionStream(
       locationSettings: const LocationSettings(
@@ -204,8 +224,26 @@ class DriverActiveTripNotifier extends Notifier<DriverActiveTripState> {
       ),
     ).listen(
       (pos) => state = state.copyWith(position: pos),
-      onError: (e) => debugPrint('[DriverActiveTripNotifier] position stream error: $e'),
+      onError: (e) {
+        debugPrint('[DriverActiveTripNotifier] position stream error: $e');
+        state = state.copyWith(
+          gpsPermissionDenied: true,
+          bannerMessage: 'GPS permission required to start tracking.',
+        );
+      },
     );
+  }
+
+  /// Checks (and if needed requests) location permission. Returns false for
+  /// `denied`, `deniedForever`, and `unableToDetermine` — the caller shows a
+  /// banner instead of silently leaving the bus stuck on the map.
+  Future<bool> _ensureLocationPermission() async {
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    return permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse;
   }
 
   // ── SignalR event handlers ─────────────────────────────────────────────

@@ -5,7 +5,7 @@ namespace McvBus.Application.Validators.Notifications;
 
 public class BroadcastRequestValidator : AbstractValidator<BroadcastRequest>
 {
-    private static readonly string[] ValidTargetTypes = ["Route", "Trip", "Role", "AllUsers"];
+    private static readonly string[] ValidTargetTypes = ["All", "Route", "User"];
 
     public BroadcastRequestValidator()
     {
@@ -17,7 +17,7 @@ public class BroadcastRequestValidator : AbstractValidator<BroadcastRequest>
             .WithMessage($"TargetType must be one of: {string.Join(", ", ValidTargetTypes)}.");
         RuleFor(x => x.TargetId)
             .NotNull()
-            .When(x => x.TargetType is "Route" or "Trip" or "Role")
-            .WithMessage("TargetId is required for Route, Trip, and Role targets.");
+            .When(x => x.TargetType is "Route" or "User")
+            .WithMessage("TargetId is required for Route and User targets.");
     }
 }

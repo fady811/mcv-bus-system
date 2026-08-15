@@ -70,17 +70,19 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> UpdateUser(int id, [FromBody] UpdateUserRequest request, CancellationToken ct)
     {
-        var ifMatch = Request.Headers.IfMatch.FirstOrDefault()?.Trim('"')
-            ?? throw new Application.Common.ValidationException(new Dictionary<string, string[]>
-            {
-                ["If-Match"] = ["If-Match header is required for PUT operations."]
-            });
+        var ifMatch = Request.Headers.IfMatch.FirstOrDefault();
+        if (string.IsNullOrEmpty(ifMatch))
+            return BadRequest(new { code = "IF_MATCH_REQUIRED", title = "If-Match header is required." });
+
+        byte[] rowVersion;
+        try { rowVersion = Convert.FromBase64String(ifMatch.Trim('"')); }
+        catch { return BadRequest(new { code = "INVALID_IF_MATCH", title = "If-Match value is not valid base64." }); }
 
         // Non-SuperAdmin cannot promote to SuperAdmin
         if (request.RoleName == RoleName.SuperAdmin && _currentUser.Role != RoleName.SuperAdmin)
             return Forbid();
 
-        var user = await _users.UpdateUserAsync(id, request, ifMatch, ct);
+        var user = await _users.UpdateUserAsync(id, request, rowVersion, ct);
         return Ok(user);
     }
 
