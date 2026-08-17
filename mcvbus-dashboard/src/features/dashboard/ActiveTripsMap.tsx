@@ -24,8 +24,7 @@ import { cn } from '@/lib/utils'
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
-const FALLBACK_STYLE = 'https://demotiles.maplibre.org/style.json'
-const MAP_CENTRE     = { latitude: 30.06, longitude: 31.24, zoom: 10 }
+const MAP_CENTRE = { latitude: 30.06, longitude: 31.24, zoom: 10 }
 
 function markerColour(delayMinutes: number): string {
   if (delayMinutes <= 0)  return 'bg-green-500 shadow-green-500/40'
@@ -90,14 +89,12 @@ export function ActiveTripsMap() {
     staleTime: 5_000,
   })
 
-  const mapStyle = MAP_STYLE || FALLBACK_STYLE
-
   return (
     <div className="relative h-full w-full overflow-hidden rounded-2xl">
       <Map
         initialViewState={MAP_CENTRE}
         style={{ width: '100%', height: '100%' }}
-        mapStyle={mapStyle}
+        mapStyle={MAP_STYLE}
         attributionControl={false}
       >
         <NavigationControl position="top-right" showCompass={false} />

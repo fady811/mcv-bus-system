@@ -21,7 +21,6 @@ import { MAP_STYLE } from '@/lib/constants'
 import { circlePolygon, lineString } from '@/lib/geo'
 import { TripStatus } from '@/types/enums'
 
-const FALLBACK_STYLE = 'https://demotiles.maplibre.org/style.json'
 const MAP_CENTRE = { latitude: 30.06, longitude: 31.24, zoom: 11 }
 
 interface LivePosition {
@@ -77,14 +76,13 @@ export function TripMap({ tripId, routeId, status, livePosition }: TripMapProps)
 
   const isLive = status === TripStatus.InProgress || status === TripStatus.Stale
   const centre = markerPos ?? (stopCoords[0] ? { latitude: stopCoords[0].latitude, longitude: stopCoords[0].longitude } : MAP_CENTRE)
-  const mapStyle = MAP_STYLE || FALLBACK_STYLE
 
   return (
     <div className="h-full w-full overflow-hidden rounded-2xl">
       <Map
         initialViewState={{ ...centre, zoom: 13 }}
         style={{ width: '100%', height: '100%' }}
-        mapStyle={mapStyle}
+        mapStyle={MAP_STYLE}
         attributionControl={false}
       >
         {stopCoords.length > 0 && (

@@ -6,7 +6,24 @@ export const REFRESH_TOKEN_KEY = 'mcvbus_rt'
 /** Vite exposes env vars with VITE_ prefix */
 export const API_URL = import.meta.env.VITE_API_URL as string
 export const HUB_URL = import.meta.env.VITE_HUB_URL as string
-export const MAP_STYLE = import.meta.env.VITE_MAP_STYLE as string
+
+/**
+ * MapLibre GL style URL — CARTO Dark Matter GL vector tiles.
+ *
+ * Free, no API key, full OpenStreetMap data: streets, Arabic labels, POIs.
+ * Dark theme that matches the dashboard palette.  Same tile network used by
+ * the Flutter mobile app (raster variant).
+ *
+ * To swap styles, set VITE_MAP_STYLE in .env.local to any MapLibre style
+ * JSON URL.  An empty/missing var, or the old placeholder demotiles URL, both
+ * fall through to the CARTO default below.
+ */
+const _DEMO_TILES = 'https://demotiles.maplibre.org/style.json'
+const _env = import.meta.env.VITE_MAP_STYLE as string | undefined
+export const MAP_STYLE: string =
+  _env && _env !== _DEMO_TILES
+    ? _env
+    : 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
 
 /** Default pagination page size */
 export const DEFAULT_PAGE_SIZE = 20
