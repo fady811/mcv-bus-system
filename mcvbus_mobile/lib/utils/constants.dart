@@ -25,7 +25,11 @@ class AppConstants {
   /// API base URL — see [_host] for how the target is resolved.
   static String get baseUrl => 'http://$_host:5297/api/v1';
 
-  static String get hubUrl => 'http://$_host:5297/hubs/tracking';
+  /// SignalR hub URL — must use the `ws://` scheme, not `http://`.
+  /// [SignalRService] connects with `WebSocketChannel.connect(uri)`, which
+  /// performs a raw WebSocket handshake; an `http://` URI is not a valid
+  /// WebSocket URI and the connection never upgrades.
+  static String get hubUrl => 'ws://$_host:5297/hubs/tracking';
 
   // ── Token storage keys ───────────────────────────────────────────────────
 

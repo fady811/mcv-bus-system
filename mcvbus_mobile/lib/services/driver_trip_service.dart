@@ -7,6 +7,7 @@
 /// from "this specific error happened" (see Flutter_Standards.md §5).
 library;
 
+import 'dart:async' show TimeoutException;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:geolocator/geolocator.dart';
@@ -15,6 +16,12 @@ import '../models/trip.dart';
 import '../services/signalr_service.dart';
 import '../store/driver_active_trip_provider.dart';
 import '../utils/result.dart';
+
+/// getCurrentPosition() with no timeLimit can hang indefinitely if the
+/// device can't get a GPS fix (indoors, cold start, weak signal) — the
+/// Start Trip button would spin forever with no error, since nothing ever
+/// throws to reset isStarting. Cap it and fall back to a last-known fix.
+const _positionTimeLimit = Duration(seconds: 10);
 
 class DriverTripService {
   final TripsApi       _api;
@@ -90,9 +97,22 @@ class DriverTripService {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const LocationException('Turn on location services to start or end a trip.');
     }
-    return Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-    );
+
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy:   LocationAccuracy.high,
+          timeLimit:  _positionTimeLimit,
+        ),
+      );
+    } on TimeoutException {
+      // No fresh fix in time — fall back to the last known position rather
+      // than hanging the Start/End Trip button forever.
+      final lastKnown = await Geolocator.getLastKnownPosition();
+      if (lastKnown != null) return lastKnown;
+      throw const LocationException(
+        'Could not get a GPS fix. Move to an open area and try again.');
+    }
   }
 
   // ── SignalR ───────────────────────────────────────────────────────────────

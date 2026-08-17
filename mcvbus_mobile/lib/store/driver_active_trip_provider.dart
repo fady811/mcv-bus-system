@@ -141,7 +141,18 @@ class DriverActiveTripNotifier extends Notifier<DriverActiveTripState> {
     state = state.copyWith(isStarting: true, clearStartError: true);
     _startIdempotencyKey ??= const Uuid().v4();
 
-    final result = await _service.startTrip(tripId, idempotencyKey: _startIdempotencyKey!);
+    // _service.startTrip already converts the failures it knows about
+    // (DioException, LocationException) into Failure — but anything else
+    // unexpected (e.g. a raw platform exception from a missing manifest
+    // permission) must not escape uncaught, or isStarting never resets and
+    // the button spins forever with no way out.
+    Result<TripStartedDto> result;
+    try {
+      result = await _service.startTrip(tripId, idempotencyKey: _startIdempotencyKey!);
+    } catch (e) {
+      debugPrint('[DriverActiveTripNotifier] startTrip unexpected error: $e');
+      result = Failure('UNEXPECTED_ERROR', 'Something went wrong starting the trip. Please try again.');
+    }
 
     switch (result) {
       case Success(:final data):
@@ -174,7 +185,13 @@ class DriverActiveTripNotifier extends Notifier<DriverActiveTripState> {
     state = state.copyWith(isEnding: true, clearEndError: true);
     _endIdempotencyKey ??= const Uuid().v4();
 
-    final result = await _service.endTrip(tripId, idempotencyKey: _endIdempotencyKey!);
+    Result<TripDetailDto> result;
+    try {
+      result = await _service.endTrip(tripId, idempotencyKey: _endIdempotencyKey!);
+    } catch (e) {
+      debugPrint('[DriverActiveTripNotifier] endTrip unexpected error: $e');
+      result = Failure('UNEXPECTED_ERROR', 'Something went wrong ending the trip. Please try again.');
+    }
 
     switch (result) {
       case Success():

@@ -121,9 +121,12 @@ class LocationService {
     if (tripId == null || !_isRunning) return;
 
     try {
+      // timeLimit caps a stuck fix (indoors/weak signal) — without it this
+      // await can hang well past the next collection tick.
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
+          accuracy:  LocationAccuracy.high,
+          timeLimit: Duration(seconds: 10),
         ),
       );
       final point = LocationPoint(

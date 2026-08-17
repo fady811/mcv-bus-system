@@ -1,4 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required by geolocator — the driver app tracks GPS while a trip is
+         active, and the employee app doesn't request location at all (Hard
+         Rule 10: employee devices never transmit location), so this is the
+         driver-only permission set. Without these, checkPermission() throws
+         a raw platform exception instead of returning `denied`. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="mcvbus_mobile"
         android:name="${applicationName}"

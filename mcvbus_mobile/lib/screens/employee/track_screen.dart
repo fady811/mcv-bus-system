@@ -8,6 +8,17 @@
 ///   - Bottom glass sheet: bus plate, driver, ETA, stops-away, speed
 ///   - Empty state when no active trip
 ///   - Banner for stale / ended / auto-closed trip events
+///
+/// Performance note (map rebuild storm fix):
+///   MapOptions.initialCenter must stay fixed after first build — flutter_map
+///   compares MapOptions by value, and a changing initialCenter makes every
+///   position update look like a new options object, which forces every
+///   layer (tiles included) to rebuild even though only the bus marker
+///   actually moved. The camera now follows the bus via
+///   `mapController.move()` (an imperative call from a `ref.listen`, not a
+///   rebuild), and `build()` only watches the individual state fields each
+///   piece of UI actually needs — not the whole TripState — so it doesn't
+///   rerun on every SignalR position push either.
 library;
 
 import 'dart:async';
@@ -23,13 +34,14 @@ import '../../widgets/pulse_ring.dart';
 import '../../widgets/status_chip.dart';
 
 // Default map centre — Cairo
-const _defaultCentre = LatLng(30.06, 31.24);
-const _defaultZoom   = 12.0;
+const _defaultCentre = LatLng(30.0444, 31.2357);
 const _trackingZoom  = 15.0;
 
-// CartoDB Dark Matter tiles — no API key needed
+// CartoDB Dark Matter tiles — no API key needed. Standard (non-retina)
+// resolution — @2x tiles are 4x the pixel count to decode and cache, which
+// is unnecessary weight on the map screen.
 const _tileUrl =
-    'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png';
+    'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png';
 
 class TrackScreen extends ConsumerStatefulWidget {
   const TrackScreen({super.key});
@@ -79,24 +91,33 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
     });
   }
 
-  void _centreOnBus(LatLng pos) {
-    _mapController.move(pos, _trackingZoom);
-  }
-
   // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(tripProvider);
+    // Watched individually so build() only reruns when the specific field
+    // it needs changes — busPosition is deliberately NOT watched here, only
+    // listened to (see below), so a bus GPS push doesn't rebuild anything
+    // except the map marker.
+    final isLoading      = ref.watch(tripProvider.select((s) => s.isLoading));
+    final activeTrip     = ref.watch(tripProvider.select((s) => s.activeTrip));
+    final bannerMessage  = ref.watch(tripProvider.select((s) => s.bannerMessage));
+    final isTripStale    = ref.watch(tripProvider.select((s) => s.isTripStale));
+    final eta            = ref.watch(tripProvider.select((s) => s.eta));
+    final stopsAway      = ref.watch(tripProvider.select((s) => s.stopsAway));
+    // busPosition affects the speed badge / "last updated" row in the
+    // bottom sheet (non-map UI), so it is watched — but it never feeds
+    // MapOptions, so it can't retrigger flutter_map's rebuild cascade.
+    final busPosition    = ref.watch(tripProvider.select((s) => s.busPosition));
 
-    // Centre map on bus when position first arrives
-    ref.listen(tripProvider, (prev, next) {
-      if (prev?.busPosition == null && next.busPosition != null) {
-        final pos = LatLng(
-          next.busPosition!.latitude,
-          next.busPosition!.longitude,
-        );
-        _centreOnBus(pos);
+    final hasActiveTrip = activeTrip != null;
+
+    // Camera follows the bus imperatively — this does NOT rebuild the
+    // widget tree or touch MapOptions, unlike the old approach of passing a
+    // live LatLng into MapOptions.initialCenter.
+    ref.listen(tripProvider.select((s) => s.busPosition), (prev, next) {
+      if (prev == null && next != null) {
+        _mapController.move(LatLng(next.latitude, next.longitude), _trackingZoom);
       }
     });
 
@@ -107,32 +128,37 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
           // ── Map ──────────────────────────────────────────────────────────
           _MapLayer(
             mapController: _mapController,
-            busPosition:   state.busPosition,
+            busPosition:   busPosition,
           ),
 
           // ── Loading shimmer ───────────────────────────────────────────────
-          if (state.isLoading)
+          if (isLoading)
             const Center(child: CircularProgressIndicator(color: Color(0xFFF59E0B))),
 
           // ── Empty state ───────────────────────────────────────────────────
-          if (!state.isLoading && !state.hasActiveTrip)
+          if (!isLoading && !hasActiveTrip)
             const _NoTripOverlay(),
 
           // ── Top bar ───────────────────────────────────────────────────────
-          if (state.hasActiveTrip)
-            _TopBar(trip: state.activeTrip!),
+          if (hasActiveTrip)
+            _TopBar(trip: activeTrip),
 
           // ── Banner (stale / ended) ────────────────────────────────────────
-          if (state.bannerMessage != null)
+          if (bannerMessage != null)
             _StatusBanner(
-              message:  state.bannerMessage!,
-              isStale:  state.isTripStale,
-              hasTrip:  state.hasActiveTrip,
+              message:  bannerMessage,
+              isStale:  isTripStale,
+              hasTrip:  hasActiveTrip,
             ),
 
           // ── Bottom info sheet ─────────────────────────────────────────────
-          if (state.hasActiveTrip)
-            _BottomSheet(state: state),
+          if (hasActiveTrip)
+            _BottomSheet(
+              trip: activeTrip,
+              position: busPosition,
+              eta: eta,
+              stopsAway: stopsAway,
+            ),
         ],
       ),
 
@@ -168,10 +194,16 @@ class _MapLayer extends StatelessWidget {
 
     return FlutterMap(
       mapController: mapController,
-      options: MapOptions(
-        initialCenter: busLatLng ?? _defaultCentre,
-        initialZoom:   busLatLng != null ? _trackingZoom : _defaultZoom,
-        interactionOptions: const InteractionOptions(
+      // initialCenter/initialZoom are fixed — the camera is moved
+      // imperatively via mapController.move() the first time a bus position
+      // arrives (see the ref.listen in _TrackScreenState.build()). A
+      // changing initialCenter here would make MapOptions compare unequal
+      // on every position push, forcing the tile layer and marker layer to
+      // rebuild for nothing.
+      options: const MapOptions(
+        initialCenter: _defaultCentre,
+        initialZoom:   _trackingZoom,
+        interactionOptions: InteractionOptions(
           flags: InteractiveFlag.all,
         ),
       ),
@@ -183,7 +215,8 @@ class _MapLayer extends StatelessWidget {
           maxZoom: 19,
         ),
 
-        // Bus marker with pulse ring
+        // Bus marker with pulse ring — the only layer that legitimately
+        // needs to rebuild on every position push.
         if (busLatLng != null)
           MarkerLayer(
             markers: [
@@ -352,14 +385,23 @@ class _NoTripOverlay extends ConsumerWidget {
 // ── Bottom info sheet ─────────────────────────────────────────────────────
 
 class _BottomSheet extends StatelessWidget {
-  final TripState state;
-  const _BottomSheet({required this.state});
+  final ActiveTripDto    trip;
+  final TripLocationDto? position;
+  final EtaDto?          eta;
+  final int?             stopsAway;
+
+  const _BottomSheet({
+    required this.trip,
+    required this.position,
+    required this.eta,
+    required this.stopsAway,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final trip     = state.activeTrip!;
-    final position = state.busPosition;
-    final eta      = state.eta;
+    // Local capture — Dart only promotes `eta != null` narrowing for local
+    // variables, not instance fields accessed via `this.eta`.
+    final eta = this.eta;
 
     return Positioned(
       bottom: 16 + MediaQuery.of(context).padding.bottom,
@@ -478,7 +520,7 @@ class _BottomSheet extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    _StopProgressDots(stopsAway: state.stopsAway),
+                    _StopProgressDots(stopsAway: stopsAway),
                   ],
                 ),
               ],
@@ -487,7 +529,7 @@ class _BottomSheet extends StatelessWidget {
             // Last updated
             if (position != null) ...[
               const SizedBox(height: 12),
-              _LastSeenRow(recordedAt: position.recordedAt),
+              _LastSeenRow(recordedAt: position!.recordedAt),
             ],
           ],
         ),
