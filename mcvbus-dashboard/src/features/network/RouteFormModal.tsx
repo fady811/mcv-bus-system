@@ -1,16 +1,15 @@
 /**
  * RouteFormModal — create/edit a route with its ordered stop list.
  *
- * Stop list builder: pick a stop from a dropdown (populated from GET /stops)
- * to append it, drag rows to reorder (native HTML5 drag-and-drop — no extra
- * dependency), set a scheduled time per stop. Map preview shows stop
- * markers connected by a polyline in stop order.
+ * Stop list builder: type to search available stops and click to add; drag
+ * rows with @dnd-kit/sortable to reorder; set a scheduled time per stop.
+ * Map preview shows stop markers connected by a polyline in stop order.
  *
  * Validation mirrors the backend: minimum 2 stops, no duplicate stop within
  * a route, and scheduled times must increase with stop order — enforced
  * here too so the user gets instant feedback instead of a round-trip 422.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -19,7 +18,24 @@ import { toast } from 'sonner'
 import type { AxiosError } from 'axios'
 import Map, { Marker, Source, Layer } from 'react-map-gl/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { GripVertical, Plus, X } from 'lucide-react'
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+  sortableKeyboardCoordinates,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { GripVertical, Plus, Search, X } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -36,8 +52,9 @@ import { stopsApi } from '@/api/stops.api'
 import { MAP_STYLE } from '@/lib/constants'
 import { lineString } from '@/lib/geo'
 import type { ApiError, RouteDetail, SaveRouteStopItem } from '@/types/api.types'
+import { StopFormModal } from './StopFormModal'
 
-const FALLBACK_STYLE = 'https://demotiles.maplibre.org/style.json'
+// ── Schema ────────────────────────────────────────────────────────────────
 
 const stopRowSchema = z.object({
   stopId: z.number(),
@@ -63,6 +80,72 @@ const schema = z
 
 type FormValues = z.infer<typeof schema>
 
+// ── SortableStopRow ───────────────────────────────────────────────────────
+
+interface SortableStopRowProps {
+  stop: { stopId: number; stopName: string; scheduledTime: string }
+  index: number
+  disabled: boolean
+  onTimeChange: (time: string) => void
+  onRemove: () => void
+}
+
+function SortableStopRow({ stop, index, disabled, onTimeChange, onRemove }: SortableStopRowProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: stop.stopId })
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.45 : 1,
+    position: isDragging ? 'relative' : undefined,
+    zIndex: isDragging ? 10 : undefined,
+  }
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="flex items-center gap-2 rounded-lg border border-border bg-background/50 px-2 py-1.5 select-none"
+    >
+      {/* Drag handle — only this element activates the drag */}
+      <button
+        type="button"
+        className="touch-none cursor-grab text-muted-foreground active:cursor-grabbing"
+        aria-label={`Drag to reorder ${stop.stopName}`}
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical className="h-4 w-4" />
+      </button>
+
+      <span className="w-6 shrink-0 text-center text-xs text-muted-foreground">{index + 1}</span>
+      <span className="flex-1 truncate text-sm">{stop.stopName}</span>
+
+      <Input
+        type="time"
+        value={stop.scheduledTime}
+        onChange={(e) => onTimeChange(e.target.value)}
+        disabled={disabled}
+        className="h-8 w-28"
+      />
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8 shrink-0"
+        onClick={onRemove}
+        aria-label={`Remove ${stop.stopName}`}
+      >
+        <X className="h-4 w-4" />
+      </Button>
+    </div>
+  )
+}
+
+// ── RouteFormModal ────────────────────────────────────────────────────────
+
 interface RouteFormModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -72,8 +155,21 @@ interface RouteFormModalProps {
 export function RouteFormModal({ open, onOpenChange, route }: RouteFormModalProps) {
   const queryClient = useQueryClient()
   const isEdit = !!route
-  const [dragIndex, setDragIndex] = useState<number | null>(null)
-  const [addStopId, setAddStopId] = useState('')
+
+  // Combobox state
+  const [stopQuery, setStopQuery] = useState('')
+  const [comboOpen, setComboOpen] = useState(false)
+  const comboRef = useRef<HTMLDivElement>(null)
+
+  // Nested create-stop modal
+  const [createStopOpen, setCreateStopOpen] = useState(false)
+
+  // dnd-kit sensors — require 8px movement to start a drag, preventing
+  // accidental drags when clicking the time input or × button.
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
 
   const { data: stopOptions } = useQuery({
     queryKey: ['stops', 'all'],
@@ -111,6 +207,8 @@ export function RouteFormModal({ open, onOpenChange, route }: RouteFormModalProp
     } else {
       reset({ routeName: '', direction: 1, isActive: true, stops: [] })
     }
+    setStopQuery('')
+    setComboOpen(false)
   }, [open, route, reset])
 
   const mutation = useMutation({
@@ -158,29 +256,28 @@ export function RouteFormModal({ open, onOpenChange, route }: RouteFormModalProp
     },
   })
 
-  function addStop() {
-    if (!addStopId) return
-    const id = Number(addStopId)
-    if (stops.some((s) => s.stopId === id)) {
-      toast.error('That stop is already in the route.')
-      return
-    }
-    const stop = stopOptions?.items.find((s) => s.stopId === id)
-    if (!stop) return
+  // Stops not yet added to the route that match the current search query
+  const filteredAvailable = (stopOptions?.items ?? [])
+    .filter((o) => !stops.some((s) => s.stopId === o.stopId))
+    .filter((o) => o.stopName.toLowerCase().includes(stopQuery.toLowerCase()))
+
+  function addStopFromCombo(stop: { stopId: number; stopName: string }) {
     setValue('stops', [...stops, { stopId: stop.stopId, stopName: stop.stopName, scheduledTime: '' }])
-    setAddStopId('')
+    setStopQuery('')
+    setComboOpen(false)
   }
 
   function removeStop(index: number) {
     setValue('stops', stops.filter((_, i) => i !== index))
   }
 
-  function reorder(from: number, to: number) {
-    if (from === to) return
-    const next = [...stops]
-    const [moved] = next.splice(from, 1)
-    next.splice(to, 0, moved)
-    setValue('stops', next)
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (over && active.id !== over.id) {
+      const oldIndex = stops.findIndex((s) => s.stopId === active.id)
+      const newIndex = stops.findIndex((s) => s.stopId === over.id)
+      setValue('stops', arrayMove(stops, oldIndex, newIndex))
+    }
   }
 
   // Map preview data — only stops with known coordinates from stopOptions
@@ -192,8 +289,7 @@ export function RouteFormModal({ open, onOpenChange, route }: RouteFormModalProp
       ? lineString(stopCoords.map((s) => [s.longitude, s.latitude]))
       : null
 
-  const mapStyle = MAP_STYLE || FALLBACK_STYLE
-  const stopsError = errors.stops?.message ?? errors.stops?.root?.message
+  const stopsError = errors.stops?.message ?? (errors.stops as { root?: { message?: string } })?.root?.message
 
   return (
     <Dialog open={open} onOpenChange={(v) => !mutation.isPending && onOpenChange(v)}>
@@ -206,6 +302,7 @@ export function RouteFormModal({ open, onOpenChange, route }: RouteFormModalProp
         </DialogHeader>
 
         <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate className="space-y-4">
+          {/* Route details */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="routeName">Route Name</Label>
@@ -269,80 +366,123 @@ export function RouteFormModal({ open, onOpenChange, route }: RouteFormModalProp
           {/* Ordered stop list builder */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label>Stops (drag to reorder)</Label>
+              <Label>Stops <span className="text-muted-foreground font-normal">(drag to reorder)</span></Label>
               {stopsError && <p className="text-xs text-destructive">{stopsError}</p>}
             </div>
 
+            {/* Sortable list */}
             <div className="space-y-1.5">
-              {stops.map((s, i) => (
-                <div
-                  key={s.stopId}
-                  draggable
-                  onDragStart={() => setDragIndex(i)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => {
-                    if (dragIndex !== null) reorder(dragIndex, i)
-                    setDragIndex(null)
-                  }}
-                  className="flex items-center gap-2 rounded-lg border border-border bg-background/50 px-2 py-1.5"
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={stops.map((s) => s.stopId)}
+                  strategy={verticalListSortingStrategy}
                 >
-                  <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-muted-foreground" />
-                  <span className="w-6 shrink-0 text-center text-xs text-muted-foreground">
-                    {i + 1}
-                  </span>
-                  <span className="flex-1 truncate text-sm">{s.stopName}</span>
-                  <Input
-                    type="time"
-                    value={s.scheduledTime}
-                    onChange={(e) => {
-                      const next = [...stops]
-                      next[i] = { ...s, scheduledTime: e.target.value }
-                      setValue('stops', next)
-                    }}
-                    disabled={mutation.isPending}
-                    className="h-8 w-28"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => removeStop(i)}
-                    aria-label={`Remove ${s.stopName}`}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))}
+                  {stops.map((s, i) => (
+                    <SortableStopRow
+                      key={s.stopId}
+                      stop={s}
+                      index={i}
+                      disabled={mutation.isPending}
+                      onTimeChange={(time) => {
+                        const next = [...stops]
+                        next[i] = { ...s, scheduledTime: time }
+                        setValue('stops', next)
+                      }}
+                      onRemove={() => removeStop(i)}
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
+
               {stops.length === 0 && (
                 <p className="rounded-lg border border-dashed border-border py-4 text-center text-xs text-muted-foreground">
-                  No stops added yet.
+                  No stops added yet — search below to add one.
                 </p>
               )}
             </div>
 
-            {/* Add stop */}
+            {/* Searchable combobox + New Stop button */}
             <div className="flex gap-2">
-              <select
-                className="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                value={addStopId}
-                onChange={(e) => setAddStopId(e.target.value)}
+              <div ref={comboRef} className="relative flex-1">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Search existing stops…"
+                    value={stopQuery}
+                    onFocus={() => setComboOpen(true)}
+                    onChange={(e) => {
+                      setStopQuery(e.target.value)
+                      setComboOpen(true)
+                    }}
+                    onBlur={() => {
+                      // Delay so onMouseDown on a list item can fire first
+                      setTimeout(() => setComboOpen(false), 150)
+                    }}
+                    disabled={mutation.isPending}
+                    className="pl-9"
+                    autoComplete="off"
+                  />
+                </div>
+
+                {comboOpen && filteredAvailable.length > 0 && (
+                  <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-md">
+                    {filteredAvailable.map((stop) => (
+                      <button
+                        key={stop.stopId}
+                        type="button"
+                        // Prevent blur from closing the list before click fires
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => addStopFromCombo(stop)}
+                        className="flex w-full items-center px-3 py-2 text-sm text-left hover:bg-accent hover:text-accent-foreground"
+                      >
+                        {stop.stopName}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {comboOpen && stopQuery.length > 0 && filteredAvailable.length === 0 && (
+                  <div className="absolute z-50 mt-1 w-full rounded-md border border-border bg-popover px-3 py-2 shadow-md">
+                    <p className="text-sm text-muted-foreground">
+                      No stops match "{stopQuery}".{' '}
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => { setComboOpen(false); setCreateStopOpen(true) }}
+                        className="text-primary underline-offset-2 hover:underline"
+                      >
+                        Create it →
+                      </button>
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
                 disabled={mutation.isPending}
+                onClick={() => setCreateStopOpen(true)}
+                title="Create a new stop"
               >
-                <option value="">Select a stop to add…</option>
-                {stopOptions?.items
-                  .filter((o) => !stops.some((s) => s.stopId === o.stopId))
-                  .map((o) => (
-                    <option key={o.stopId} value={o.stopId}>
-                      {o.stopName}
-                    </option>
-                  ))}
-              </select>
-              <Button type="button" variant="outline" onClick={addStop} disabled={!addStopId}>
                 <Plus className="mr-1.5 h-4 w-4" />
-                Add
+                New Stop
               </Button>
             </div>
+
+            {/* Nested stop creator — opens on top of this modal */}
+            <StopFormModal
+              open={createStopOpen}
+              onOpenChange={setCreateStopOpen}
+              initialName={stopQuery}
+              onCreated={(newStop) => {
+                addStopFromCombo({ stopId: newStop.stopId, stopName: newStop.stopName })
+              }}
+            />
           </div>
 
           {/* Map preview */}
@@ -357,7 +497,7 @@ export function RouteFormModal({ open, onOpenChange, route }: RouteFormModalProp
                     zoom: 10,
                   }}
                   style={{ width: '100%', height: '100%' }}
-                  mapStyle={mapStyle}
+                  mapStyle={MAP_STYLE}
                   attributionControl={false}
                   interactive={false}
                 >

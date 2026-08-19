@@ -30,7 +30,7 @@ import { MAP_STYLE } from '@/lib/constants'
 import { circlePolygon } from '@/lib/geo'
 import type { ApiError, StopDto } from '@/types/api.types'
 
-const FALLBACK_STYLE = 'https://demotiles.maplibre.org/style.json'
+
 const MAP_CENTRE = { latitude: 30.06, longitude: 31.24, zoom: 10 } // Cairo
 
 const schema = z.object({
@@ -46,9 +46,13 @@ interface StopFormModalProps {
   onOpenChange: (open: boolean) => void
   /** Present when editing; absent when creating */
   stop?: StopDto | null
+  /** Called with the newly-created stop right after POST /stops succeeds */
+  onCreated?: (stop: StopDto) => void
+  /** Pre-fill the stop name field (e.g. when opened from RouteFormModal) */
+  initialName?: string
 }
 
-export function StopFormModal({ open, onOpenChange, stop }: StopFormModalProps) {
+export function StopFormModal({ open, onOpenChange, stop, onCreated, initialName }: StopFormModalProps) {
   const queryClient = useQueryClient()
   const isEdit = !!stop
 
@@ -82,7 +86,7 @@ export function StopFormModal({ open, onOpenChange, stop }: StopFormModalProps) 
       })
       setMarkerSet(true)
     } else {
-      reset({ stopName: '', latitude: 30.06, longitude: 31.24, geofenceRadius: 500 })
+      reset({ stopName: initialName ?? '', latitude: 30.06, longitude: 31.24, geofenceRadius: 500 })
       setMarkerSet(false)
     }
   }, [open, stop, reset])
@@ -90,9 +94,10 @@ export function StopFormModal({ open, onOpenChange, stop }: StopFormModalProps) 
   const mutation = useMutation({
     mutationFn: (values: FormValues) =>
       isEdit ? stopsApi.update(stop!.stopId, values) : stopsApi.create(values),
-    onSuccess() {
+    onSuccess(created) {
       toast.success(isEdit ? 'Stop updated' : 'Stop created')
       queryClient.invalidateQueries({ queryKey: ['stops'] })
+      if (!isEdit) onCreated?.(created)
       onOpenChange(false)
     },
     onError(err) {
@@ -119,8 +124,7 @@ export function StopFormModal({ open, onOpenChange, stop }: StopFormModalProps) 
     },
   })
 
-  const mapStyle = MAP_STYLE || FALLBACK_STYLE
-  const circle = markerSet ? circlePolygon(longitude, latitude, geofenceRadius) : null
+const circle = markerSet ? circlePolygon(longitude, latitude, geofenceRadius) : null
 
   return (
     <Dialog open={open} onOpenChange={(v) => !mutation.isPending && onOpenChange(v)}>
@@ -159,7 +163,7 @@ export function StopFormModal({ open, onOpenChange, stop }: StopFormModalProps) 
                   markerSet ? { latitude, longitude, zoom: 13 } : MAP_CENTRE
                 }
                 style={{ width: '100%', height: '100%' }}
-                mapStyle={mapStyle}
+                mapStyle={MAP_STYLE}
                 attributionControl={false}
                 onClick={(e) => {
                   setValue('latitude', e.lngLat.lat, { shouldValidate: true })

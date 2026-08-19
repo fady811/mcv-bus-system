@@ -26,7 +26,7 @@ import { usePermission } from '@/hooks/usePermission'
 import { PERMISSIONS, MAP_STYLE } from '@/lib/constants'
 import { incidentsApi } from '@/api/incidents.api'
 
-const FALLBACK_STYLE = 'https://demotiles.maplibre.org/style.json'
+
 
 interface IncidentDetailDrawerProps {
   incidentId: number | null
@@ -46,7 +46,6 @@ export function IncidentDetailDrawer({ incidentId, onOpenChange }: IncidentDetai
   const [resolveOpen, setResolveOpen] = useState(false)
   const [replaceOpen, setReplaceOpen] = useState(false)
 
-  const mapStyle = MAP_STYLE || FALLBACK_STYLE
 
   return (
     <>
@@ -81,7 +80,7 @@ export function IncidentDetailDrawer({ incidentId, onOpenChange }: IncidentDetai
                   <Map
                     initialViewState={{ latitude: incident.latitude, longitude: incident.longitude, zoom: 13 }}
                     style={{ width: '100%', height: '100%' }}
-                    mapStyle={mapStyle}
+                    mapStyle={MAP_STYLE}
                     attributionControl={false}
                     interactive={false}
                   >

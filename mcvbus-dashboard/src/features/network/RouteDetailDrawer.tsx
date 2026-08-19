@@ -16,8 +16,6 @@ import { stopsApi } from '@/api/stops.api'
 import { MAP_STYLE } from '@/lib/constants'
 import { lineString } from '@/lib/geo'
 
-const FALLBACK_STYLE = 'https://demotiles.maplibre.org/style.json'
-
 interface RouteDetailDrawerProps {
   routeId: number | null
   onOpenChange: (open: boolean) => void
@@ -46,8 +44,6 @@ export function RouteDetailDrawer({ routeId, onOpenChange }: RouteDetailDrawerPr
     ? lineString(stopCoords.map((s) => [s.longitude, s.latitude]))
     : null
 
-  const mapStyle = MAP_STYLE || FALLBACK_STYLE
-
   return (
     <Sheet open={routeId !== null} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-lg">
@@ -74,7 +70,7 @@ export function RouteDetailDrawer({ routeId, onOpenChange }: RouteDetailDrawerPr
                     : { latitude: 30.06, longitude: 31.24, zoom: 9 }
                 }
                 style={{ width: '100%', height: '100%' }}
-                mapStyle={mapStyle}
+                mapStyle={MAP_STYLE}
                 attributionControl={false}
                 interactive={false}
               >
